@@ -58,7 +58,7 @@ export const GAMES = [
   },
   {
     slug: "ironsight", title: "IRONSIGHT", how: 'mounted', port: 8430, url: "/",
-    content: "A realistic military shooter against computer-controlled soldiers. Guns, grenades and headshots; no gore beyond a small hit effect. No accounts, no chat and no purchases. Online play only works when the game is run on your own computer.",
+    content: "A realistic military shooter against computer-controlled soldiers. Guns, grenades and headshots; no gore beyond a small hit effect. No accounts, no chat and no purchases. Online mode is not available here yet.",
     web: "ironsight/?v=gunsmith-layout-1",
     tag: "Realistic tactical FPS", big: true, added: '2026-10-18',
     cat: "Shooter", tags: ["new","shooter","fps","realistic","gunsmith","3d", "mobile"],

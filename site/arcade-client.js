@@ -1,4 +1,5 @@
 import { GAMES, mountShell, search } from './shell.js';
+import { featured } from './arcade-data.js';
 import { catUrl } from './seo.js';
 import { translate, localizedGameQuery } from './arcade-locale.js';
 import { mountReturnShelf } from './arcade-return.js';
@@ -29,9 +30,11 @@ function mountCatalogue(feed) {
   const count = document.getElementById('gameCount');
   const clear = document.getElementById('clearSearch');
   const empty = document.getElementById('searchEmpty');
+  const suggestions = document.getElementById('searchSuggestionGames');
   const shelf = document.getElementById('returnShelf');
   if (shelf) mountReturnShelf(shelf);
   const show = bindCards(feed, game => gameCardHTML(game, { compact: true }));
+  const showSuggestions = suggestions && bindCards(suggestions, game => gameCardHTML(game, { compact: true }));
   let currentTerm;
 
   function filter(value, force = false) {
@@ -45,6 +48,7 @@ function mountCatalogue(feed) {
     if (shelf) shelf.hidden = Boolean(term);
     clear.hidden = !term;
     empty.hidden = visible.length !== 0;
+    if (showSuggestions) showSuggestions(visible.length ? [] : rankGames(featured(GAMES)).slice(0, 4));
     const url = new URL(location.href);
     if (term) url.searchParams.set('q', term);
     else url.searchParams.delete('q');
@@ -53,7 +57,7 @@ function mountCatalogue(feed) {
 
   input.value = new URLSearchParams(location.search).get('q') || '';
   filter(input.value);
-  watchRanking([feed], () => filter(input.value, true));
+  watchRanking([feed,suggestions].filter(Boolean), () => filter(input.value, true));
   input.addEventListener('input', () => filter(input.value));
   addEventListener('pp-locale', () => filter(input.value, true));
   clear.addEventListener('click', () => {

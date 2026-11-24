@@ -28,6 +28,8 @@
 // puts schema.org AggregateRating into a game's page - but only once it
 // has at least 3 real votes.
 const K_VOTES = 'pprate.votes';    // not pd.*: account.js syncs pd.* keys, and a vote is per browser
+import { translate } from './arcade-locale.js';
+
 const K_AUTH = 'pprate.auth';
 const K_LOG = 'pprate.log';
 export const MIN_PUBLIC = 3;       // votes before an average goes into search results
@@ -115,7 +117,7 @@ function allowed(slug) {
   const now = Date.now();
   const log = rd(K_LOG, {});
   const mine = (log[slug] || []).filter((t) => now - t < 3600e3);
-  if (mine.length >= 8) return 'You have changed this rating a lot. Try again later.';
+  if (mine.length >= 8) return translate('ratingLimit');
   if (mine.length && now - mine[mine.length - 1] < 6000) return 'wait';
   return '';
 }
@@ -140,9 +142,8 @@ export async function castVote(c, slug, n) {
 // THE WIDGET ON A GAME PAGE
 // ---------------------------------------------------------------------
 const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.5.8-4.8 4.5 1.2 6.5L12 17.2l-5.8 3.2 1.2-6.5L2.6 9.4l6.5-.8z"/></svg>';
-const WORDS = ['', 'Bad', 'Not great', 'OK', 'Good', 'Great'];
 const fmt = (a) => (Math.round(a * 10) / 10).toFixed(1);
-const plural = (n) => n.toLocaleString('en') + (n === 1 ? ' rating' : ' ratings');
+const plural = (n) => translate(n === 1 ? 'ratingCountOne' : 'ratingCount', {count:n});
 
 export function starsHtml(a, cls = '') {
   // five stars, filled to the average (to a tenth), for read-only display
@@ -157,9 +158,9 @@ export function mountRating(el, g) {
   let mine = myVote(slug), preview = 0, agg = null, cloud = null, busy = false, note = '';
 
   el.innerHTML = '<div class="rt">'
-    + '<div class="rt-you"><span class="rt-k" id="rt-k">Rate ' + g.title.replace(/[<>&"]/g, '') + '</span>'
+    + '<div class="rt-you"><span class="rt-k" id="rt-k">' + translate('rateGame', {game:g.title.replace(/[<>&"]/g, '')}) + '</span>'
     + '<div class="rt-stars" role="radiogroup" aria-labelledby="rt-k">'
-    + [1, 2, 3, 4, 5].map((n) => '<button type="button" role="radio" data-n="' + n + '" aria-label="' + n + (n === 1 ? ' star' : ' stars') + ' - ' + WORDS[n] + '">' + STAR + '</button>').join('')
+    + [1, 2, 3, 4, 5].map((n) => '<button type="button" role="radio" data-n="' + n + '">' + STAR + '</button>').join('')
     + '</div><span class="rt-me" aria-live="polite"></span></div>'
     + '<div class="rt-agg" aria-live="polite"></div></div>';
   const btns = [...el.querySelectorAll('.rt-stars button')];
@@ -167,23 +168,25 @@ export function mountRating(el, g) {
   const group = el.querySelector('.rt-stars');
 
   function paint() {
+    el.querySelector('#rt-k').textContent = translate('rateGame', {game:g.title});
     const lit = preview || mine;
     btns.forEach((b, i) => {
       b.classList.toggle('on', i < lit);
       b.classList.toggle('pv', !!preview && i < preview);
       b.setAttribute('aria-checked', String(i + 1 === mine));
       b.tabIndex = (mine ? i + 1 === mine : i === 0) ? 0 : -1;
+      b.setAttribute('aria-label', translate(i ? 'ratingStars' : 'ratingStar', {count:i+1}) + ' - ' + translate('ratingWord'+(i+1)));
     });
-    if (preview) meEl.textContent = WORDS[preview];
+    if (preview) meEl.textContent = translate('ratingWord'+preview);
     else if (note) meEl.textContent = note;
-    else if (mine) meEl.textContent = 'You gave it ' + mine + (cloud ? '' : ' · saved on this device');
-    else meEl.textContent = cloud ? 'Tap a star' : 'Tap a star · saved on this device';
+    else if (mine) meEl.textContent = translate(cloud ? 'ratingMine' : 'ratingMineLocal', {stars:mine});
+    else meEl.textContent = translate(cloud ? 'ratingTap' : 'ratingTapLocal');
     if (!cloud) { aggEl.innerHTML = ''; return; }
-    if (!agg) { aggEl.innerHTML = '<span class="rt-dim">Loading ratings…</span>'; return; }
+    if (!agg) { aggEl.innerHTML = '<span class="rt-dim">' + translate('ratingLoading') + '</span>'; return; }
     aggEl.innerHTML = agg.n
       ? '<b class="rt-avg">' + fmt(agg.a) + '</b>' + starsHtml(agg.a) + '<span class="rt-n">' + plural(agg.n) + '</span>'
-        + '<span class="sr">Rated ' + fmt(agg.a) + ' out of 5 from ' + plural(agg.n) + '</span>'
-      : '<span class="rt-dim">No ratings yet. Be the first.</span>';
+        + '<span class="sr">' + translate('ratingSummary', {average:fmt(agg.a),count:agg.n}) + '</span>'
+      : '<span class="rt-dim">' + translate('ratingNone') + '</span>';
   }
 
   // hover (mouse) and press-and-drag (touch) preview the stars; the vote
@@ -223,8 +226,8 @@ export function mountRating(el, g) {
     if (!cloud) { mine = n; keepMine(slug, n); note = ''; paint(); return; }
     const why = allowed(slug);
     if (why && why !== 'wait') { note = why; paint(); return; }
-    if (why === 'wait') { note = 'One moment…'; paint(); setTimeout(() => { note = ''; vote(n); }, 6000 - (Date.now() - (rd(K_LOG, {})[slug] || []).slice(-1)[0])); return; }
-    busy = true; mine = n; keepMine(slug, n); note = 'Saving…'; paint();
+    if (why === 'wait') { note = translate('ratingWait'); paint(); setTimeout(() => { note = ''; vote(n); }, 6000 - (Date.now() - (rd(K_LOG, {})[slug] || []).slice(-1)[0])); return; }
+    busy = true; mine = n; keepMine(slug, n); note = translate('ratingSaving'); paint();
     try {
       await castVote(cloud, slug, n);
       logged(slug); lastVoteAt = Date.now();
@@ -234,14 +237,15 @@ export function mountRating(el, g) {
         if (old) agg = { n: agg.n, a: agg.n ? (agg.a * agg.n - old + n) / agg.n : n };
         else agg = { n: agg.n + 1, a: (agg.a * agg.n + n) / (agg.n + 1) };
       }
-      note = 'Thanks! You gave it ' + n + '.';
+      note = translate('ratingThanks', {stars:n});
       setTimeout(() => refresh(), 1500);
     } catch (e) {
       mine = old; keepMine(slug, old);
-      note = 'Could not save your rating. Try again in a moment.';
+      note = translate('ratingError');
     }
     busy = false; paint();
-    setTimeout(() => { if (note.startsWith('Thanks') || note.startsWith('Could')) { note = ''; paint(); } }, 4000);
+    const shown = note;
+    setTimeout(() => { if (note === shown) { note = ''; paint(); } }, 4000);
   }
 
   async function refresh() {
@@ -251,6 +255,7 @@ export function mountRating(el, g) {
 
   paint();
   cloudConfig().then((c) => { cloud = c; paint(); if (c) refresh(); });
+  addEventListener('pp-locale', paint);
 }
 
 // ---------------------------------------------------------------------

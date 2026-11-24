@@ -1,6 +1,7 @@
 import { playUrl } from './seo.js';
 import { isOnline } from './multiplayer.js';
 import { WORLDS, worldFor } from './arcade-data.js';
+import { GAMES } from './catalogue.js';
 export const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const mascotHTML = kind => `<pp-character kind="${escapeHTML(kind)}" aria-hidden="true"></pp-character>`;
 export function gameCardHTML(g, {compact=false} = {}) {
@@ -18,7 +19,7 @@ export function worldHeroHTML(world,count) {
   return `<section class="world-hero" style="--world-color:${world.color}"><div><a class="backlink" href="/category/">← All categories</a><div class="eyebrow">${world.note||'Choose your game'} · ${count} games</div><h1>${escapeHTML(world.name)}</h1><p class="world-catch">${escapeHTML(world.hook)}</p><p>${escapeHTML(world.intro)}</p></div><div class="hero-character">${mascotHTML(world.id)}</div></section>`;
 }
 export function footerHTML() {
-  return `<footer class="arcade-footer"><a class="footer-brand" href="/">PLAYPILE</a><span>A little escape, one game at a time</span><nav aria-label="Site information"><a href="/settings/">Settings & info</a><a href="/site/contact.html">Contact</a><a href="/site/privacy.html">Privacy</a><a href="/site/terms.html">Terms</a><a href="/site/credits.html">Credits</a></nav><small>© 2026 PLAYPILE</small></footer>`;
+  return `<footer class="arcade-footer"><a class="footer-brand" href="/">PLAYPILE</a><span>A little escape, one game at a time</span><span class="footer-count" data-game-count>${GAMES.length} browser games</span><nav aria-label="Site information"><a href="/settings/">Settings & info</a><a href="/site/contact.html">Contact</a><a href="/site/privacy.html">Privacy</a><a href="/site/terms.html">Terms</a><a href="/site/credits.html">Credits</a></nav><small>© 2026 PLAYPILE</small></footer>`;
 }
 export function headerHTML(active='') {
   const tabs = [['browse','/browse/','Browse Games'],['categories','/category/','Categories'],['me','/me/','Profile'],['settings','/settings/','Settings']];

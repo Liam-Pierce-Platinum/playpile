@@ -1,4 +1,8 @@
 /* A native list gives phone users the platform language picker. */
+.search-empty { margin-top: 1.5rem; padding: 1.5rem; border: 2px solid #59616b; background: #202b32; }
+.search-empty[hidden] { display: none; }
+.search-empty h2 { margin-top: 1.5rem; }
+.search-empty .game-grid { margin-top: 1rem; }
 #localeSlot { flex: none; }
 .arcade-language {
   display: flex;

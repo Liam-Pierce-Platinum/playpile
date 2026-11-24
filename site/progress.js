@@ -27,6 +27,7 @@
 import { GAMES } from '/site/catalogue.js';
 import { playUrl } from '/site/seo.js';
 import { avatarSvg, getAvatar, avatarFor } from '/site/avatar.js';
+import { translate } from '/site/arcade-locale.js';
 
 const K = { stats: 'pd.site.stats', badges: 'pd.site.badges', daily: 'pd.site.daily', favs: 'pd.site.favs' };
 const TICK = 5;                     // seconds per activity sample
@@ -159,7 +160,12 @@ export function checkBadges() {
     }
     wr(K.badges, got);
   }
-  for (const b of fresh) toast('Badge: ' + b.name, b.desc + (b.xp ? ' · +' + b.xp + ' XP' : ''), BADGE_ICON);
+  for (const b of fresh) {
+    const nameKey='badgeName_'+b.id,descriptionKey='badgeDescription_'+b.id;
+    const name=translate(nameKey),description=translate(descriptionKey);
+    toast(translate('badgeEarned',{name:name===nameKey?b.name:name}),
+      (description===descriptionKey?b.desc:description)+(b.xp?' · +'+b.xp+' XP':''),BADGE_ICON);
+  }
   return fresh;
 }
 
@@ -169,7 +175,7 @@ function addXp(n, quiet) {
   s.xp += n;
   saveStats(s);
   const after = levelOf(s.xp).level;
-  if (after > before) toast('Level ' + after + '!', 'You reached level ' + after + ' on PLAYPILE.', levelChip(after));
+  if (after > before) toast(translate('levelUp',{level:after}), translate('levelReached',{level:after}), levelChip(after));
   else if (!quiet && n >= 10) toast('+' + n + ' XP', '', levelChip(after));
 }
 const levelChip = (l) => '<b class="pp-lvchip">' + l + '</b>';
@@ -204,9 +210,9 @@ export function daily() {
   const need = t.kind === 'score' ? SCORE_ALT_SECS : DAILY_SECS;
   const streak = d.last === date || d.last === shiftDay(date, -1) ? (+d.streak || 0) : 0;
   const goal = t.kind === 'score'
-    ? (t.base > 0 ? 'Beat your best of ' + t.base.toLocaleString() + ', or play for 5 minutes'
-                  : 'Set a score, or play for 5 minutes')
-    : 'Play for 3 minutes';
+    ? (t.base > 0 ? translate('dailyBestGoal', {score:t.base.toLocaleString()})
+                  : translate('dailyScoreGoal'))
+    : translate('dailyTimeGoal');
   return { ...t, game: g, secs, need, done, streak, goal,
     pct: done ? 100 : Math.min(99, Math.round((secs / need) * 100)) };
 }
@@ -223,7 +229,7 @@ function checkDaily(slug) {
   d.best = Math.max(+d.best || 0, d.streak);
   d.last = t.date;
   wr(K.daily, d);
-  toast('Daily challenge done', (d.streak > 1 ? d.streak + '-day streak · ' : '') + '+50 XP', BADGE_ICON);
+  toast(translate('dailyDone'), (d.streak > 1 ? translate('dayStreak',{count:d.streak}) : '') + '+50 XP', BADGE_ICON);
   addXp(50, true);
 }
 
@@ -370,19 +376,19 @@ export function mountPlay(el, slug) {
     const t = daily();
     const fav = isFav(slug);
     let html = '<div class="pp-gamebar">'
-      + '<span class="pp-stat"><b>' + fmtTime(mine.secs || 0) + '</b><small>played</small></span>'
-      + '<span class="pp-stat"><b>' + (mine.plays || 0) + '</b><small>' + (mine.plays === 1 ? 'session' : 'sessions') + '</small></span>'
-      + (hasScore(slug) ? '<span class="pp-stat"><b>' + best(slug).toLocaleString() + '</b><small>your best</small></span>' : '')
+      + '<span class="pp-stat"><b>' + fmtTime(mine.secs || 0) + '</b><small>' + translate('played') + '</small></span>'
+      + '<span class="pp-stat"><b>' + (mine.plays || 0) + '</b><small>' + translate(mine.plays === 1 ? 'session' : 'sessions') + '</small></span>'
+      + (hasScore(slug) ? '<span class="pp-stat"><b>' + best(slug).toLocaleString() + '</b><small>' + translate('yourBest') + '</small></span>' : '')
       + '<span class="pp-sp"></span>'
       + '<button type="button" class="pp-fav' + (fav ? ' on' : '') + '" aria-pressed="' + fav + '">'
       + '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.5-9.3C1.1 8.4 3.2 5 6.6 5c2 0 3.4 1.1 4.4 2.4C12 6.1 13.4 5 15.4 5c3.4 0 5.5 3.4 4.1 6.7C19.5 16.4 12 21 12 21z"/></svg>'
-      + (fav ? 'Favourite' : 'Add to favourites') + '</button></div>';
+      + translate(fav ? 'favourite' : 'addFavourite') + '</button></div>';
     if (t.slug === slug) {
-      html += '<div class="pp-today' + (t.done ? ' done' : '') + '"><b>Today\'s daily challenge</b> '
-        + (t.done ? 'done &mdash; nice.' : esc(t.goal) + '. <span class="pp-bar"><i style="width:' + t.pct + '%"></i></span>')
+      html += '<div class="pp-today' + (t.done ? ' done' : '') + '"><b>' + translate('dailyChallenge') + '</b> '
+        + (t.done ? translate('challengeDone') : esc(t.goal) + '. <span class="pp-bar"><i style="width:' + t.pct + '%"></i></span>')
         + '</div>';
     }
-    if (hasScore(slug)) html += '<div class="pp-board" id="ppBoard"><div class="pp-bhead"><b>Leaderboard</b><small>loading&hellip;</small></div></div>';
+    if (hasScore(slug)) html += '<div class="pp-board" id="ppBoard"><div class="pp-bhead"><b>' + translate('leaderboard') + '</b><small>' + translate('loading') + '</small></div></div>';
     el.innerHTML = html;
     el.querySelector('.pp-fav').onclick = () => { toggleFav(slug); paint(); };
     if (hasScore(slug)) drawBoard(el.querySelector('#ppBoard'), slug, g);
@@ -397,6 +403,7 @@ export function mountPlay(el, slug) {
     if (bar) bar.style.width = daily().pct + '%';
   });
   addEventListener('pp-account', paint);
+  addEventListener('pp-locale', paint);
 }
 
 async function drawBoard(box, slug, g) {
@@ -405,16 +412,16 @@ async function drawBoard(box, slug, g) {
   try { if (A && A.board) res = await A.board(slug); } catch (e) { /* show the device board */ }
   const rows = res.rows || [];
   const label = res.scope === 'global'
-    ? 'Top scores from everyone signed in'
-    : 'On this device only &middot; a global board appears when PLAYPILE accounts are switched on';
-  box.innerHTML = '<div class="pp-bhead"><b>' + (res.scope === 'global' ? 'Global leaderboard' : 'Leaderboard') + '</b>'
+    ? translate('leaderboardGlobal')
+    : translate('leaderboardDevice');
+  box.innerHTML = '<div class="pp-bhead"><b>' + translate(res.scope === 'global' ? 'globalLeaderboard' : 'leaderboard') + '</b>'
     + '<small>' + label + '</small></div>'
     + (rows.length
       ? '<ol class="pp-rows">' + rows.slice(0, 10).map((r, i) => '<li class="' + (r.me ? 'me' : '') + '">'
         + '<span class="pp-rank">' + (i + 1) + '</span>' + avatarSvg(r.avatar || avatarFor(r.name), 24)
-        + '<span class="pp-rname">' + esc(r.name || 'Player') + '</span>'
+        + '<span class="pp-rname">' + esc(r.name || translate('player')) + '</span>'
         + '<b>' + Number(r.score).toLocaleString() + '</b></li>').join('') + '</ol>'
-      : '<p class="pp-empty">No scores yet. Play ' + esc(g.title) + ' and your best lands here.</p>');
+      : '<p class="pp-empty">' + translate('noScores', {game:esc(g.title)}) + '</p>');
 }
 
 // ---------------------------------------------------------------------

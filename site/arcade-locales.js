@@ -95,3 +95,69 @@ const rows = [
 export const MESSAGES = Object.fromEntries(LANGUAGES.map(([code], index) =>
   [code, Object.fromEntries(rows.map(([key, ...text]) => [key, text[index] ?? text[0]]))]
 ));
+
+Object.assign(MESSAGES.en, {
+  tagline:'A little escape, one game at a time',
+  pageLanguages:'This game page is available in {languages}. Your site language is kept for browsing.',
+  gameTextEnglish:'Menus and text inside the game are in English.',
+  contentAdvisory:'What is in it:', reportGame:'Report a problem with this game',
+  rateGame:'Rate {game}', ratingWord1:'Bad',ratingWord2:'Not great',ratingWord3:'OK',ratingWord4:'Good',ratingWord5:'Great',
+  ratingStar:'{count} star',ratingStars:'{count} stars',ratingCount:'{count} ratings',ratingCountOne:'{count} rating',
+  ratingMine:'You gave it {stars}',ratingMineLocal:'You gave it {stars} · saved on this device',ratingTap:'Tap a star',ratingTapLocal:'Tap a star · saved on this device',
+  ratingLoading:'Loading ratings…',ratingNone:'No ratings yet. Be the first.',ratingSummary:'Rated {average} out of 5 from {count} ratings',
+  ratingLimit:'You have changed this rating a lot. Try again later.',ratingWait:'One moment…',ratingSaving:'Saving…',ratingThanks:'Thanks! You gave it {stars}.',ratingError:'Could not save your rating. Try again in a moment.',
+  played:'played',session:'session',sessions:'sessions',yourBest:'your best',favourite:'Favourite',addFavourite:'Add to favourites',
+  dailyChallenge:"Today's daily challenge",challengeDone:'done — nice.',leaderboard:'Leaderboard',globalLeaderboard:'Global leaderboard',loading:'loading…',
+  leaderboardGlobal:'Top scores from everyone signed in',leaderboardDevice:'On this device only · a global board appears when PLAYPILE accounts are switched on',
+  noScores:'No scores yet. Play {game} and your best lands here.',player:'Player',
+  dailyBestGoal:'Beat your best of {score}, or play for 5 minutes',dailyScoreGoal:'Set a score, or play for 5 minutes',dailyTimeGoal:'Play for 3 minutes',
+  cookieNotice:'PLAYPILE keeps your scores in this browser. Adverts from Google use cookies and may be personalised to you —',privacyChoice:'choose in privacy settings',readMore:'read more',gotIt:'Got it',
+  badgeEarned:'Badge: {name}',levelUp:'Level {level}!',levelReached:'You reached level {level} on PLAYPILE.',dailyDone:'Daily challenge done',dayStreak:'{count}-day streak · ',
+});
+Object.assign(MESSAGES.es, {
+  tagline:'Un pequeño descanso, un juego cada vez',
+  pageLanguages:'Esta página del juego está disponible en {languages}. Se conserva tu idioma para explorar la web.',
+  gameTextEnglish:'Los menús y textos dentro del juego están en inglés.',
+  contentAdvisory:'Qué incluye:',reportGame:'Informar de un problema con este juego',
+  rateGame:'Valora {game}',ratingWord1:'Malo',ratingWord2:'Mejorable',ratingWord3:'Aceptable',ratingWord4:'Bueno',ratingWord5:'Genial',
+  ratingStar:'{count} estrella',ratingStars:'{count} estrellas',ratingCount:'{count} valoraciones',ratingCountOne:'{count} valoración',
+  ratingMine:'Le has dado {stars}',ratingMineLocal:'Le has dado {stars} · guardado en este dispositivo',ratingTap:'Toca una estrella',ratingTapLocal:'Toca una estrella · guardado en este dispositivo',
+  ratingLoading:'Cargando valoraciones…',ratingNone:'Aún no hay valoraciones. Deja la primera.',ratingSummary:'Valoración: {average} de 5, con {count} valoraciones',
+  ratingLimit:'Has cambiado esta valoración muchas veces. Vuelve a intentarlo más tarde.',ratingWait:'Un momento…',ratingSaving:'Guardando…',ratingThanks:'¡Gracias! Le has dado {stars}.',ratingError:'No se ha podido guardar tu valoración. Inténtalo de nuevo en un momento.',
+  played:'tiempo jugado',session:'sesión',sessions:'sesiones',yourBest:'tu récord',favourite:'Favorito',addFavourite:'Añadir a favoritos',
+  dailyChallenge:'Desafío de hoy',challengeDone:'completado — ¡bien hecho!',leaderboard:'Clasificación',globalLeaderboard:'Clasificación global',loading:'cargando…',
+  leaderboardGlobal:'Mejores puntuaciones de quienes han iniciado sesión',leaderboardDevice:'Solo en este dispositivo · la clasificación global aparece cuando se activan las cuentas de PLAYPILE',
+  noScores:'Aún no hay puntuaciones. Juega a {game} y tu récord aparecerá aquí.',player:'Jugador',
+  dailyBestGoal:'Supera tu récord de {score} o juega durante 5 minutos',dailyScoreGoal:'Consigue una puntuación o juega durante 5 minutos',dailyTimeGoal:'Juega durante 3 minutos',
+  cookieNotice:'PLAYPILE guarda tus puntuaciones en este navegador. Los anuncios de Google usan cookies y pueden personalizarse para ti —',privacyChoice:'elegir en los ajustes de privacidad',readMore:'leer más',gotIt:'Entendido',
+  badgeEarned:'Insignia: {name}',levelUp:'¡Nivel {level}!',levelReached:'Has llegado al nivel {level} en PLAYPILE.',dailyDone:'Desafío diario completado',dayStreak:'Racha de {count} días · ',
+});
+
+const spanishBadges={
+  first:['Primera partida','Juega a cualquier juego'],five:['Cinco juegos','Juega a cinco juegos diferentes'],ten:['Diez juegos','Juega a diez juegos diferentes'],
+  explorer:['Explorador','Juega a 25 juegos diferentes'],cats:['De todo un poco','Juega a un juego de cada categoría'],hour:['Una hora de juego','Juega durante una hora en total'],
+  regular:['Habitual','Juega durante diez horas en total'],marathon:['Maratón','Juega a un mismo juego durante 30 minutos en un día'],
+  streak3:['Tres días seguidos','Juega durante tres días consecutivos'],streak7:['Una semana seguida','Juega durante siete días consecutivos'],
+  daily1:['Desafiante','Completa un desafío diario'],daily7:['Fiel al desafío','Completa el desafío diario siete días consecutivos'],
+  fav:['Favorito','Añade un juego a tus favoritos'],level5:['Nivel 5','Llega al nivel 5'],level10:['Nivel 10','Llega al nivel 10'],
+};
+for(const [id,[name,description]] of Object.entries(spanishBadges)){
+  MESSAGES.es['badgeName_'+id]=name;
+  MESSAGES.es['badgeDescription_'+id]=description;
+}
+
+const pageLanguageNotes = {
+  ms:'Halaman permainan ini tersedia dalam {languages}. Bahasa laman anda dikekalkan semasa melayari.',
+  km:'ទំព័រហ្គេមនេះមានជា {languages}។ ភាសារបស់អ្នកត្រូវបានរក្សាទុកសម្រាប់ការរុករកគេហទំព័រ។',
+  id:'Halaman game ini tersedia dalam {languages}. Pilihan bahasa situsmu tetap tersimpan untuk menjelajah.',
+  lo:'ໜ້າເກມນີ້ມີໃນ {languages}. ພາສາຂອງທ່ານຍັງຄົງຖືກບັນທຶກໄວ້ສຳລັບການຄົ້ນຫາເວັບໄຊ.',
+  my:'ဤဂိမ်းစာမျက်နှာကို {languages} ဖြင့် ရနိုင်ပါသည်။ ဝဘ်ဆိုက်ကြည့်ရန် သင်ရွေးထားသော ဘာသာစကားကို ဆက်လက်သိမ်းထားပါမည်။',
+  fil:'Available ang pahina ng larong ito sa {languages}. Nananatili ang pinili mong wika sa pag-browse.',
+  th:'หน้าเกมนี้มีภาษา {languages} ระบบยังเก็บภาษาที่คุณเลือกไว้สำหรับการเรียกดูเว็บไซต์',
+  pt:'Esta página do jogo está disponível em {languages}. O seu idioma é mantido para explorar o site.',
+  vi:'Trang trò chơi này có bằng {languages}. Ngôn ngữ bạn chọn vẫn được giữ khi duyệt trang web.',
+  hi:'इस गेम का पेज {languages} में उपलब्ध है। साइट पर गेम खोजने के लिए आपकी भाषा की पसंद बनी रहेगी।',
+  ur:'اس گیم کا صفحہ {languages} میں دستیاب ہے۔ سائٹ پر گیمز تلاش کرنے کے لیے آپ کی زبان کی پسند محفوظ رہے گی۔',
+  ar:'صفحة هذه اللعبة متاحة باللغات التالية: {languages}. سيظل اختيار لغتك محفوظًا لتصفح الموقع.',
+};
+for (const [code,pageLanguages] of Object.entries(pageLanguageNotes)) MESSAGES[code].pageLanguages=pageLanguages;

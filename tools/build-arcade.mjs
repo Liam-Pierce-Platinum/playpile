@@ -60,7 +60,7 @@ const boot=`<div class="arcade-boot" id="arcadeBoot" aria-hidden="true" hidden><
 const catalogue=`<div id="returnShelf"></div><div class="browse-heading feed-heading"><div><h1>Browse Games</h1><p>Find something fun and jump in.</p></div>${searchHTML()}</div>
 <section aria-label="Game library"><div class="feed-status"><p id="gameCount" role="status">${GAMES.length} games</p><button class="feed-clear" id="clearSearch" type="button" hidden>Clear search</button></div>
 <div class="game-grid game-feed" id="gameFeed">${GAMES.map(game=>gameCardHTML(game,{compact:true})).join('')}</div>
-<p class="empty-state" id="searchEmpty" hidden>Try a different title, genre or art style.</p></section>`;
+<section class="search-empty" id="searchEmpty" hidden aria-labelledby="searchSuggestionsHeading"><p data-i18n="searchEmpty">Try a different title, genre or art style.</p><p><a class="text-link" href="/category/" data-i18n="allCategories">All categories</a></p><h2 id="searchSuggestionsHeading" data-i18n="popular">Popular picks</h2><div class="game-grid game-feed" id="searchSuggestionGames"></div></section></section>`;
 const browseTitle='Browse free games';
 const browseDesc='Browse and play free browser games on PlayPile. Find games by name, genre or art style.';
 const ads='<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3389918233377914" crossorigin="anonymous"></script>';
@@ -88,7 +88,7 @@ function theme(html,active='browse'){
  html=html.replace(/<body([^>]*)>/,(_,attributes)=>attributes.includes('arcade-site')?'<body'+attributes+'>':attributes.includes('class=')?'<body'+attributes.replace(/class="([^"]*)"/,'class="$1 arcade-site"')+'>':'<body class="arcade-site"'+attributes+'>');
  html=html.replace(/<header class="top[^>]*>[\s\S]*?<\/header>/,headerHTML(active));
  html=html.replace(/<aside class="sidenav"[\s\S]*?<\/aside>/,'').replace(/<div class="scrim"[^>]*><\/div>/,'');
- html=html.replace(/<footer class="foot">[\s\S]*?<\/footer>/,footerHTML());
+ html=html.replace(/<footer class="(?:foot|arcade-footer)">[\s\S]*?<\/footer>/,footerHTML());
  html=html.replace(/document\.getElementById\('picks'\)\.innerHTML\s*=\s*row\([\s\S]*?\);/g,'// Optional recommendations removed: the page already has its own content.');
  html=html.replaceAll('More from the my picks','More picks').replaceAll('More from the articles','More picks');
  html=html.replace(/100 browser games/g,GAMES.length+' browser games');
@@ -121,6 +121,9 @@ for(const dir of ['articles','devlog','site'])for(const file of await walk(dir))
  if(file==='site/me.html')html=html.replace("from '/site/progress.js'","from '/site/arcade-profile.js'");
  await write(file,html);
 }
+// Static hosts serve this root document for unknown paths. Keep it on the same
+// generated shell and catalogue count as the directly reachable /site/404.html.
+await write('404.html',await read('site/404.html'));
 
 // A simple, factual introduction rather than a catalogue repeated as a biography.
 let about=await read('site/about.html');

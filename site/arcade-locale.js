@@ -1,4 +1,8 @@
 import { LANGUAGES, MESSAGES } from './arcade-locales.js';
+import { GAME_PAGE_TRANSLATIONS, gamePageLanguages, gamePageLocale } from './arcade-game-locales.js';
+import { GAMES } from './catalogue.js';
+import { seoSlug } from './seo.js';
+import { aboutHtml, keysHtml } from './pages.js';
 
 const STORAGE_KEY = 'pd.ui.language';
 const RTL = new Set(['ar', 'ur']);
@@ -31,7 +35,10 @@ function initialLocale() {
   return requested;
 }
 
-let locale = initialLocale();
+const gameSlug = typeof document !== 'undefined' && document.getElementById('guide')
+  ? GAMES.find(g => [g.slug, seoSlug(g)].includes(globalThis.location?.pathname.split('/').filter(Boolean).pop()))?.slug : null;
+let preferredLocale = initialLocale();
+let locale = gameSlug ? gamePageLocale(gameSlug, preferredLocale) : preferredLocale;
 export const getLocale = () => locale;
 
 export function translate(key, values = {}, code = locale) {
@@ -67,7 +74,7 @@ const LABELS = [
   ['.arcade-nav a[href="/settings/"]', 'settings'],
   ['.feed-heading h1 + p', 'feedIntro'],
   ['#searchForm label', 'searchGames'], ['#searchForm button[type="submit"]', 'search'],
-  ['#clearSearch', 'clear'], ['#searchEmpty', 'searchEmpty'],
+  ['#clearSearch', 'clear'],
   ['body[data-arcade-page="categories"] .browse-heading h1 + p', 'categoryIntro'],
   ['body[data-arcade-page="categories"] .browse-heading .backlink', 'allGames', 'after'],
   ['.world-hero .backlink', 'allCategories', 'before'],
@@ -90,6 +97,9 @@ const LABELS = [
   ['.display-options .pp-fine', 'deviceMotion'],
   ['.arcade-info-back', 'settingsInfo', 'before'],
   ['.skip[href="#main"]', 'skipContent'], ['.skip[href="#stage"]', 'skipGame'],
+  ['.arcade-footer > span:not(.footer-count)', 'tagline'],
+  ['.notice > span', 'cookieNotice'],['.notice a[href="/site/settings.html"]','privacyChoice'],
+  ['.notice a[href="/site/cookies.html"]','readMore'],['.notice > button','gotIt'],
 ];
 
 const PAGE_KEYS = [
@@ -147,16 +157,48 @@ function translatePage() {
   }
   for (const el of doc.querySelectorAll('.feed-play')) setText(el, '▶ ' + translate('play'));
   for (const el of doc.querySelectorAll('[data-i18n]')) setText(el, translate(el.dataset.i18n), false);
+  for (const el of doc.querySelectorAll('[data-game-count]')) setText(el, translate('gameCount', {count:GAMES.length}), false);
   const input = doc.getElementById('q');
   if (input) { input.placeholder = translate('searchHint'); input.dir = 'auto'; }
   const count = doc.getElementById('gameCount');
   const raw = count?.textContent.match(/^(\d+) games?$/);
   if (raw && locale !== 'en') setText(count, translate('gameCount', { count: Number(raw[1]) }), false);
 
-  // Original game names, guides and shortcut text still use their own language.
+  const gameCopy = GAME_PAGE_TRANSLATIONS[gameSlug]?.[locale];
+  for(const node of doc.querySelector('.notice > span')?.childNodes || []){
+    if(node.nodeType===3&&['or','o'].includes(node.data.trim())){
+      if(!originalText.has(node))originalText.set(node,node.data);
+      const value=locale==='es'?' o ':originalText.get(node);
+      if(node.data!==value)node.data=value;
+    }
+  }
+  if (gameCopy) {
+    const g = GAMES.find(game => game.slug === gameSlug);
+    for (const id of ['lede', 'blurb']) setText(doc.getElementById(id), gameCopy.blurb, false);
+    setText(doc.getElementById('tip'), gameCopy.tips, false);
+    setHtml(doc.getElementById('about'), aboutHtml({...g,...gameCopy})
+      .replace('What is in it:', translate('contentAdvisory'))
+      .replace('More for parents', translate('parents'))
+      .replace('Report a problem with this game', translate('reportGame')));
+    setHtml(doc.getElementById('keys'), keysHtml(gameCopy));
+    setHtml(doc.getElementById('guide'), gameCopy.guide);
+    const chips = [...doc.querySelectorAll('#tags .chip')];
+    [g.cat,...g.tags].forEach((tag,index) => setText(chips[index], gameCopy.tags[tag] || tag, false));
+    for (const link of doc.querySelectorAll('#crumbs a')) setText(link, link.getAttribute('href') === '/browse/' ? translate('allGames') : translate(g.cat.toLowerCase()), false);
+    for (const el of doc.querySelectorAll('#lede,#blurb,#about,#keys,#tip,#guide,#tags')) { el.lang = locale; el.dir = 'ltr'; }
+  }
+
+  // Game names stay original. Other untranslated content declares its language.
   for (const el of doc.querySelectorAll('.cname, #ttl, #barttl, #h1, #lede, #blurb, #about, .guide, .keys, .prose, .card-hook, .world-hook, .world-catch, .world-hero p, .pp-dtitle, .return-copy b')) {
     if (!el.hasAttribute('lang')) { el.lang = 'en'; el.dir = 'ltr'; }
   }
+}
+
+function setHtml(el, html) {
+  if (!el) return;
+  const template = document.createElement('template');
+  template.innerHTML = html;
+  if (el.innerHTML !== template.innerHTML) el.innerHTML = template.innerHTML;
 }
 
 function mount() {
@@ -169,7 +211,8 @@ function mount() {
   icon.setAttribute('aria-hidden', 'true');
   const select = document.createElement('select');
   select.id = 'arcadeLanguage';
-  for (const [code, autonym] of LANGUAGES) {
+  const available = gameSlug ? gamePageLanguages(gameSlug) : LANGUAGES.map(([code]) => code);
+  for (const [code, autonym] of LANGUAGES.filter(([code]) => available.includes(code))) {
     const option = new Option(autonym, code);
     option.lang = code;
     option.dir = RTL.has(code) ? 'rtl' : 'ltr';
@@ -189,20 +232,35 @@ function mount() {
     root.dataset.ppLocale = locale;
     select.value = locale;
     select.setAttribute('aria-label', translate('language'));
-    note.hidden = locale === 'en';
-    note.textContent = translate('englishContent');
+    note.hidden = gameSlug ? locale === 'en' && preferredLocale === 'en' : locale === 'en';
+    note.textContent = gameSlug
+      ? translate('pageLanguages', {languages:LANGUAGES.filter(([code]) => available.includes(code)).map(([,name]) => name).join(', ')}, preferredLocale)
+        + (locale !== 'en' ? ' ' + translate('gameTextEnglish') : '')
+      : translate('englishContent');
     translatePage();
     dispatchEvent(new CustomEvent('pp-locale', { detail: { locale } }));
   }
 
   select.addEventListener('change', () => {
-    locale = select.value;
-    saveLocale(locale);
+    preferredLocale = select.value;
+    saveLocale(preferredLocale);
+    // Reload a translated game page to restore the original guide and widgets
+    // atomically. Saves remain in their existing browser storage.
+    if (gameSlug) {
+      const url = new URL(globalThis.location.href);
+      url.searchParams.delete('lang');
+      history.replaceState(history.state, '', url);
+      globalThis.location.reload(); return;
+    }
+    locale = preferredLocale;
     applyLocale();
   });
   addEventListener('storage', event => {
     if (event.key !== STORAGE_KEY) return;
-    locale = readLocale();
+    preferredLocale = readLocale();
+    const next = gameSlug ? gamePageLocale(gameSlug, preferredLocale) : preferredLocale;
+    if (gameSlug && next !== locale) { globalThis.location.reload(); return; }
+    locale = next;
     applyLocale();
   });
   applyLocale();

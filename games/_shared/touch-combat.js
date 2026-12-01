@@ -1,7 +1,7 @@
 // Two-thumb movement and camera input for the 3D combat games.
 export const touchCombat = matchMedia('(pointer: coarse)').matches;
 
-export function mountTouchCombat({ move, look, actions, onMenu }) {
+export function mountTouchCombat({ move, look, actions, onMenu, acceptPointer = () => true }) {
   const hud = document.createElement('div');
   hud.className = 'combat-touch';
   hud.hidden = true;
@@ -30,6 +30,7 @@ export function mountTouchCombat({ move, look, actions, onMenu }) {
   }
 
   function capture(e) {
+    if (!acceptPointer(e)) return false;
     if (e.pointerType === 'mouse' && e.button !== 0) return false;
     e.preventDefault();
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -76,14 +77,14 @@ export function mountTouchCombat({ move, look, actions, onMenu }) {
       action.down();
     });
     button.addEventListener('click', e => {
-      if (e.detail !== 0) return;
+      if (e.detail !== 0 || !acceptPointer(e)) return;
       action.down();
       action.up?.();
     });
     hud.querySelector('.combat-actions').append(button);
   }
 
-  menu.addEventListener('click', onMenu);
+  menu.addEventListener('click', e => { if (acceptPointer(e)) onMenu(e); });
   for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) hud.addEventListener(event, endPointer);
   function release() {
     if (movement) resetMovement();

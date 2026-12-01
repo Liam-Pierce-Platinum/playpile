@@ -35,6 +35,14 @@ test('personal order applies inside each search relevance tier', () => {
   assert.deepEqual(search('games', reverse), GAMES.slice().reverse());
 });
 
+test('zombie searches find Tiny Knight without returning unrelated games', () => {
+  for (const query of ['zombie', 'zombies']) {
+    const matches = slugs(query);
+    assert.ok(matches.includes('tiny-knight'), `${query} should find Tiny Knight`);
+    assert.ok(!matches.includes('sky-aces'), `${query} should not return an unrelated game`);
+  }
+});
+
 test('search uses shared multiplayer metadata for online and same-device games', () => {
   assert.ok(slugs('play with friends').includes('air-hockey'));
   assert.ok(slugs('multiplayer').includes('car-soccer'));

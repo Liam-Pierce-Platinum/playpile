@@ -36,7 +36,8 @@ import desert from './maps/desert.js';
 import docks from './maps/docks.js';
 import office from './maps/office.js';
 import range from './maps/range.js';
-import { mountTouchCombat, touchCombat } from '../../_shared/touch-combat.js';
+import { mountTouchCombat, touchCombat } from '../../_shared/touch-combat.js?v=hybrid-pointer-1';
+import { Input } from './input.js?v=hybrid-pointer-1';
 
 // four maps reworked for 10-player fights (three lanes, opposite team spawns); fewer, better maps
 export const MAPS = [city, office, docks, desert];
@@ -67,34 +68,6 @@ export const PRESETS = [
 export const presetConfigs = pr => ({ primary: { ...defaultConfig(pr.p), ...pr.o }, secondary: defaultConfig(pr.s), lethal: pr.lethal || 'frag', tactical: pr.tactical || 'flash' });
 const presetLabel = p => p.p ? `${p.name}  ·  ${Armory.gun(p.p)?.name || p.p} + ${Armory.gun(p.s)?.name || p.s}` : p.name;
 
-// ---------------------------------------------------------------- input
-class Input {
-  constructor(canvas) {
-    this.keys = new Set(); this.down = new Set(); this.mouse = { dx: 0, dy: 0, l: false, r: false, lp: false, rp: false, wheel: 0 };
-    this.locked = false; this.canvas = canvas;
-    this.touchX = this.touchY = 0;
-    addEventListener('keydown', e => { if (e.repeat) return; this.keys.add(e.code); this.down.add(e.code); if (['Space', 'Tab'].includes(e.code)) e.preventDefault(); });
-    addEventListener('keyup', e => this.keys.delete(e.code));
-    addEventListener('mousedown', e => { if (!this.locked) return; if (e.button === 0) { this.mouse.l = true; this.mouse.lp = true; } if (e.button === 2) { this.mouse.r = true; this.mouse.rp = true; } });
-    addEventListener('mouseup', e => { if (e.button === 0) this.mouse.l = false; if (e.button === 2) this.mouse.r = false; });
-    addEventListener('mousemove', e => { if (!this.locked) return; this.mouse.dx += e.movementX; this.mouse.dy += e.movementY; });
-    addEventListener('wheel', e => { if (this.locked) this.mouse.wheel += Math.sign(e.deltaY); }, { passive: true });
-    addEventListener('contextmenu', e => e.preventDefault());
-    document.addEventListener('pointerlockchange', () => { this.locked = document.pointerLockElement === canvas; if (!this.locked) { this.mouse.l = this.mouse.r = false; this.keys.clear(); if (this.onUnlock) this.onUnlock(); } });
-  }
-  async lock() {
-    if (touchCombat || document.documentElement.classList.contains('pp-touch') || !this.canvas.requestPointerLock) return;
-    try { await this.canvas.requestPointerLock({ unadjustedMovement: true }); }
-    catch {
-      if (navigator.userActivation?.isActive === false) return;
-      try { await this.canvas.requestPointerLock(); } catch { /* The engage prompt remains available. */ }
-    }
-  }
-  unlock() { if (document.pointerLockElement) document.exitPointerLock(); }
-  pressed(c) { return this.down.has(c); }
-  endFrame() { this.down.clear(); this.mouse.dx = this.mouse.dy = 0; this.mouse.lp = this.mouse.rp = false; this.mouse.wheel = 0; }
-}
-
 // ---------------------------------------------------------------- game
 class Game {
   constructor() {
@@ -112,7 +85,7 @@ class Game {
     this.camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.05, 2500);
     this.camera.layers.enable(LAYER_REFLECTOR);
     this.scene.add(this.camera);
-    this.input = new Input(r.domElement);
+    this.input = new Input(r.domElement, { touch: touchCombat });
     if (touchCombat) this.touchUI = this.mountTouchControls();
     this.audio = new Audio(); this.audio.setVolume(this.settings.volume);
     this.vm = new ViewModel(r); this.vm.fov = this.settings.vmFov;
@@ -137,7 +110,16 @@ class Game {
     this.buildPost();
     this.bindUI();
     addEventListener('resize', () => this.resize());
-    this.input.onUnlock = () => { if (this.state === 'play' && !this.testMode) this.pause(true); };
+    this.input.onModeChange = mode => {
+      if (mode === 'touch' && !this.touchUI) this.touchUI = this.mountTouchControls();
+      this.touchUI?.(this.state === 'play' && mode === 'touch');
+    };
+    this.input.onMouseGesture = () => {
+      if (this.state === 'play' && !this.testMode && !this.input.locked) this.input.lock();
+    };
+    this.input.onUnlock = () => {
+      if (this.state === 'play' && !this.testMode && this.input.mode === 'mouse') this.pause(true);
+    };
     this.clock = performance.now();
     this.fpsAcc = 0; this.fpsN = 0;
   }
@@ -729,8 +711,8 @@ class Game {
       this.menuCamera(this.time);
       if (this.world) { this.npcs.update(dt, { player: this.player, fireBullet: () => { }, viewRange: 1, lightK: 0 }); this.fx.update(dt); }
     }
-    this.touchUI?.(this.state === 'play');
-    if (this.state === 'play') { const need = !touchCombat && !this.input.locked && !this.testMode; if (need !== this.engageShown) { this.engageShown = need; $('engage').classList.toggle('hidden', !need); } }
+    this.touchUI?.(this.state === 'play' && this.input.mode === 'touch');
+    if (this.state === 'play') { const need = this.input.mode === 'mouse' && !this.input.locked && !this.testMode; if (need !== this.engageShown) { this.engageShown = need; $('engage').classList.toggle('hidden', !need); } }
     else if (this.engageShown) { this.engageShown = false; $('engage').classList.add('hidden'); }
     this.render(dt);
     this.input.endFrame();
@@ -921,6 +903,7 @@ class Game {
     const input = this.input;
     const key = (label, code) => ({ label, down: () => { input.keys.add(code); input.down.add(code); }, up: () => input.keys.delete(code) });
     return mountTouchCombat({
+      acceptPointer: event => this.input.mode === 'touch' && event.pointerType !== 'mouse',
       move(x, y) { input.touchX = x; input.touchY = -y; },
       look(dx, dy) { input.mouse.dx += dx * 2.5; input.mouse.dy += dy * 2.5; },
       actions: [key('Sprint', 'ShiftLeft'), key('Crouch', 'KeyC'), key('Jump', 'Space'),

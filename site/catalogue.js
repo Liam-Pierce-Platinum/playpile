@@ -583,7 +583,7 @@ There are 34 units with their own abilities, 10 traits that switch on when you f
     content: "Cartoon sword fighting against cute pixel monsters (slimes, zombies, skeletons, bats, shadow creatures) that pop into particles when beaten, with no blood. Enemies flash white when hit, a short white screen flash on every level-up, a red glow at the screen edges when you are hurt, red danger circles and lines on the ground, and screen shake on big hits.",
     web: "tiny-knight/",
     tag: "Action RPG", big: true, added: '2026-10-13',
-    cat: "Adventure", tags: ["pixel","crafting","action rpg","knight","boss","island","mobile"],
+    cat: "Adventure", tags: ["pixel","crafting","action rpg","knight","zombies","boss","island","mobile"],
     blurb: "Chop, mine and craft your way up from bare fists to the Shadowbane, then pay to build the bridge to the Shadow King's castle.",
     about: `You are a tiny knight on a big island. In the middle, a castle sits on a lake, swallowed by shadow, and the only way across is a bridge that Foreman Bram builds in five stages, if you can pay for them. Chop trees and mine rock and iron, craft better swords, axes, pickaxes, shields, armour and a bow at the workbench, and push out through the Meadow, Whisperwood, the Pebble Hills and the Hollow Graves, where night brings out zombies and bats.
 

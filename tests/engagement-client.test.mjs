@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import { setImmediate as settle } from 'node:timers/promises';
 import test from 'node:test';
 import { setAnalyticsChoice } from '../site/audience.js';
+import engagementWorker from '../tools/engagement-worker/worker.mjs';
+import { GAMES } from '../site/catalogue.js';
+import { seoSlug } from '../site/seo.js';
 
 const endpoint = 'https://engagement.example.workers.dev/collect';
 let uuidCounter = 0;
@@ -286,6 +289,64 @@ test('a standalone game starts play time only after trusted input', async () => 
     assert.equal(browser.reports.at(-1).playMs, 5_000);
     assert.equal(browser.reports.at(-1).game, 'sky-aces');
   });
+});
+
+test('new games retain aggregate dwell, trusted play and consented identity while attribution awaits the live Worker', async () => {
+  const pending = ['portside-queue', 'brass-bloom', 'moonlit-tiles', 'parcel-petal', 'tempo-grove', 'mossfire'];
+  for (const slug of pending) {
+    const game = GAMES.find(game => game.slug === slug);
+    assert.ok(game, `${slug} must remain a recognized catalogue game`);
+    for (const framed of [false, true]) {
+      await withBrowser({ path: framed ? `/play/${seoSlug(game)}/` : `/games/${slug}/`, frame: framed }, async browser => {
+        browser.choose(true);
+        const identity = browser.reports.at(-1);
+        assert.ok(identity.visitor);
+        if (framed) { await browser.frameVisible(true); await browser.frameFocus(true); }
+        await browser.advance(10_000);
+        if (framed) await browser.frameInput(false); else await browser.active(false);
+        await browser.advance(3_000);
+        await browser.pagehide();
+        assert.equal(browser.reports.at(-1).playMs, 0, `${slug}: opening/focus or synthetic input is not play`);
+        if (framed) await browser.frameInput(); else await browser.active();
+        await browser.advance(5_000);
+        await browser.focus(false);
+        await browser.advance(10_000);
+        await browser.pagehide();
+        const report = browser.reports.at(-1);
+        assert.equal(report.ms, 18_000, `${slug}: dwell remains cumulative and excludes unfocused time`);
+        assert.equal(report.playMs, 5_000, `${slug}: trusted game input still starts active play`);
+        assert.equal(report.visitor, identity.visitor);
+        assert.equal(report.visit, identity.visit);
+        assert.equal(report.page, identity.page);
+        assert.equal(Object.hasOwn(report, 'game'), false, 'omit game entirely; null is not backward compatible');
+        const writes = [];
+        const env = { DB: { prepare: () => ({ bind: (...params) => ({ run: async () => writes.push(params) }) }) } };
+        const response = await engagementWorker.fetch(new Request(endpoint, { method: 'POST', headers: {
+          Origin: 'https://playpile.net', 'Content-Type': 'text/plain;charset=UTF-8',
+        }, body: JSON.stringify(report) }), env);
+        assert.equal(response.status, 204);
+        assert.deepEqual(writes[0].slice(2), [18_000, 5_000, null, identity.visitor]);
+      });
+    }
+  }
+});
+
+test('existing games retain their per-game attribution and consented visitor under the temporary gate', async () => {
+  for (const slug of ['sky-aces', 'curveball']) {
+    await withBrowser({ path: `/games/${slug}/` }, async browser => {
+      browser.choose(true);
+      const identity = browser.reports.at(-1);
+      await browser.active();
+      await browser.advance(5_000);
+      await browser.pagehide();
+      const report = browser.reports.at(-1);
+      assert.equal(report.game, slug);
+      assert.equal(report.playMs, 5_000);
+      assert.equal(report.ms, 5_000);
+      assert.equal(report.visitor, identity.visitor);
+      assert.equal(report.visit, identity.visit);
+    });
+  }
 });
 
 test('internal navigation keeps one visit and inactivity starts a new visit', async () => {

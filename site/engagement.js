@@ -10,6 +10,14 @@ const MAX_PAGE_MS = 8 * 60 * 60_000;
 const ACTIVITY = ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart', 'touchmove'];
 const CAPTURE = { capture: true, passive: true };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+// Temporary transport-only compatibility gate. Remove these IDs only after the
+// live engagement Worker is verified to accept all six. Route recognition and
+// trusted-input play timing must continue to use gameId even while attribution
+// is held: older Workers reject the entire beacon for an unknown game field.
+const PENDING_GAME_ATTRIBUTION = new Set([
+  'portside-queue', 'brass-bloom', 'moonlit-tiles',
+  'parcel-petal', 'tempo-grove', 'mossfire',
+]);
 let started = false;
 
 export function startEngagement(endpoint) {
@@ -21,6 +29,7 @@ export function startEngagement(endpoint) {
   const visible = () => document.visibilityState === 'visible';
   const focused = () => visible() && document.hasFocus();
   const gameId = gameForPath(location.pathname);
+  const reportGameId = PENDING_GAME_ATTRIBUTION.has(gameId) ? null : gameId;
   const standalone = Boolean(gameId && location.pathname?.startsWith('/games/'));
   const frame = document.getElementById('frame');
   const gameFocused = () => Boolean(gameId && (standalone || (frame && !frame.hidden && document.activeElement === frame)));
@@ -92,7 +101,7 @@ export function startEngagement(endpoint) {
     const playMs = Math.min(ms, Math.floor(gameMs));
     if ((ms <= delivered && playMs <= deliveredPlay) || (!final && sending === page)) return;
     const reportPage = page;
-    const body = JSON.stringify({ visit: visit.id, page: reportPage, ms, playMs, ...(gameId ? { game: gameId } : {}), ...(pageVisitor ? { visitor: pageVisitor } : {}) });
+    const body = JSON.stringify({ visit: visit.id, page: reportPage, ms, playMs, ...(reportGameId ? { game: reportGameId } : {}), ...(pageVisitor ? { visitor: pageVisitor } : {}) });
     const acknowledge = () => {
       if (page !== reportPage) return;
       delivered = Math.max(delivered, ms);

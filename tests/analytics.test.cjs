@@ -67,6 +67,19 @@ test('standalone desktop games load analytics but embedded games and local previ
 
 test('every full HTML content page has a shared analytics entry point', () => {
   let checked = 0;
+  const pocket = fs.readFileSync(path.join(root, 'games/_shared/pocket-kit.js'), 'utf8');
+  assert.match(pocket, /window\.self\s*===\s*window\.top/);
+  assert.ok(pocket.includes("import('/site/analytics.js')"));
+  function usesPocketKit(html, filename) {
+    for (const [, src] of html.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi)) {
+      if (!/^(?:\.\/)?main\.js(?:\?.*)?$/.test(src)) continue;
+      const entry = path.resolve(path.dirname(filename), src.split('?')[0]);
+      if (!fs.existsSync(entry)) continue;
+      const source = fs.readFileSync(entry, 'utf8');
+      if (source.includes("from '../_shared/pocket-kit.js'") && /new\s+PocketGame\s*\(/.test(source)) return true;
+    }
+    return false;
+  }
   function walk(dir) {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
       if (entry.name === '.git') continue;
@@ -75,7 +88,7 @@ test('every full HTML content page has a shared analytics entry point', () => {
       if (!filename.endsWith('.html')) continue;
       const html = fs.readFileSync(filename, 'utf8');
       if (!/<!doctype html>/i.test(html) || /http-equiv=["']refresh/i.test(html)) continue;
-      assert.ok(html.includes('/site/account.js') || html.includes('../_shared/mobile.js'), path.relative(root, filename));
+      assert.ok(html.includes('/site/account.js') || html.includes('../_shared/mobile.js') || usesPocketKit(html, filename), path.relative(root, filename));
       checked++;
     }
   }

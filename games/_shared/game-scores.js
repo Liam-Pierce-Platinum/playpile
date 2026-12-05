@@ -7,6 +7,7 @@ export const SCORES = Object.freeze({ ...SCORES_A, ...SCORES_B, ...SCORES_C });
 // Existing scores are part of the game mix. Freeze Run's countdown is music
 // the player listens to for timing, so it never gets a competing soundtrack.
 export const GAME_MUSIC = new Set(`
+  portside-queue brass-bloom moonlit-tiles parcel-petal tempo-grove mossfire
   blade-dash-story kart-clash slope-rush hole-feast stunt-city rooftop-duel
   getaway-flop subway-run rush-hour mirror-duel bubble-trouble toy-soldier-blitz
   roof-run auto-arena tiny-knight helix-drop axe-throw car-soccer sumo-slam prism

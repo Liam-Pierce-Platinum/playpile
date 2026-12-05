@@ -206,18 +206,18 @@ export class PocketGame {
     this.watchAccount();
     if (window.self === window.top && /^(www\.)?playpile\.net$/.test(location.hostname)) import('/site/analytics.js').catch(() => {});
   }
-  resize() { const r = this.stage.getBoundingClientRect(); this.width = Math.max(1, Math.floor(r.width)); this.height = Math.max(1, Math.floor(r.height - (parseFloat(getComputedStyle(this.stage).paddingBottom) || 0))); this.dpr = Math.min(window.devicePixelRatio || 1, 2); this.canvas.width = Math.round(this.width * this.dpr); this.canvas.height = Math.round(this.height * this.dpr); this.onResize?.(); }
+  resize() { const r = this.stage.getBoundingClientRect(); this.width = Math.max(1, Math.floor(r.width)); this.height = Math.max(1, Math.floor(r.height - (parseFloat(getComputedStyle(this.stage).paddingBottom) || 0))); this.dpr = Math.min(window.devicePixelRatio || 1, 2); this.canvas.width = Math.round(this.width * this.dpr); this.canvas.height = Math.round(this.height * this.dpr); if (this.mode === 'playing' && this.ensurePlayableArea()) return; this.onResize?.(); }
   updateSoundButton() { this.soundButton.innerHTML = icon(this.audio.enabled ? 'sound' : 'muted'); this.soundButton.setAttribute('aria-label', this.audio.enabled ? 'Mute all sound' : 'Enable sound'); this.soundButton.setAttribute('aria-pressed', String(!this.audio.enabled)); }
   clearPointers() { for (const id of this.pointerIds) { this.pointer?.('cancel', { x: -1, y: -1, id, pointerType: 'touch' }, null); try { this.canvas.releasePointerCapture(id); } catch {} } this.pointerIds.clear(); }
-  start() { this.clearPointers(); this.audio.unlock(); this.mode = 'playing'; this.time = 0; this.overlay.hidden = true; this.onStart?.(); this.audio.setPlaying(true); this.canvas.focus({ preventScroll: true }); }
-  retry() { this.clearPointers(); this.audio.stopVoices(); this.audio.unlock(); this.mode = 'playing'; this.time = 0; this.overlay.hidden = true; (this.onRetry || this.onStart)?.(); this.audio.setPlaying(true); this.canvas.focus({ preventScroll: true }); }
-  next() { this.clearPointers(); this.audio.unlock(); this.mode = 'playing'; this.time = 0; this.overlay.hidden = true; this.onNext?.(); this.audio.setPlaying(true); this.canvas.focus({ preventScroll: true }); }
+  start() { this.clearPointers(); this.audio.unlock(); this.mode = 'playing'; this.time = 0; this.overlay.hidden = true; this.ensurePlayableArea(true); this.onStart?.(); this.audio.setPlaying(true); this.canvas.focus({ preventScroll: true }); }
+  retry() { this.clearPointers(); this.audio.stopVoices(); this.audio.unlock(); this.mode = 'playing'; this.time = 0; this.overlay.hidden = true; this.ensurePlayableArea(true); (this.onRetry || this.onStart)?.(); this.audio.setPlaying(true); this.canvas.focus({ preventScroll: true }); }
+  next() { this.clearPointers(); this.audio.unlock(); this.mode = 'playing'; this.time = 0; this.overlay.hidden = true; this.ensurePlayableArea(true); this.onNext?.(); this.audio.setPlaying(true); this.canvas.focus({ preventScroll: true }); }
   pause() { if (this.mode !== 'playing') return; this.clearPointers(); this.mode = 'paused'; this.onPause?.(); this.audio.setPlaying(false); this.renderOverlay('paused'); }
-  resume() { if (this.mode !== 'paused') return; this.audio.unlock(); this.mode = 'playing'; this.overlay.hidden = true; this.onResume?.(); this.audio.setPlaying(true); this.canvas.focus({ preventScroll: true }); }
+  resume() { if (this.mode !== 'paused') return; this.audio.unlock(); this.mode = 'playing'; this.overlay.hidden = true; this.ensurePlayableArea(true); this.onResume?.(); this.audio.setPlaying(true); this.canvas.focus({ preventScroll: true }); }
   showMenu() { this.clearPointers(); this.mode = 'menu'; this.audio.setPlaying(false); this.onMenu?.(); this.renderOverlay('menu'); }
   finish(result = {}) { if (this.mode !== 'playing') return; if (!this.canWriteCurrentSave()) { this.reloadForAccount(); return; } this.clearPointers(); recordPocketBest(pocketStorage(), this.id, result.bestScore ?? result.score); this.result = result; this.mode = 'result'; this.audio.setPlaying(false); this.renderOverlay('result'); if (result.won) this.audio.sfx('success'); else this.audio.sfx('error'); }
   renderOverlay(mode) {
-    const c = this.config, result = this.result || {}, panel = this.shell.querySelector('.pocket-panel'); this.overlay.hidden = false;
+    const c = this.config, result = this.result || {}, panel = this.shell.querySelector('.pocket-panel'); this.overlay.hidden = false; panel.dataset.mode = mode; panel.scrollTop = 0;
     panel.querySelector('h1').textContent = mode === 'paused' ? 'Take a breather' : mode === 'result' ? result.title || (result.won ? 'Lovely work!' : 'One more go?') : c.title;
     panel.querySelector('.pocket-subtitle').textContent = mode === 'paused' ? 'Your game is right where you left it' : mode === 'result' ? result.body || '' : c.subtitle || '';
     const instructions = panel.querySelector('.pocket-instructions'); instructions.textContent = mode === 'menu' ? c.instructions || '' : ''; instructions.hidden = mode !== 'menu';
@@ -257,15 +257,41 @@ export class PocketGame {
     this.fullscreenDocs.set(doc, update); doc.addEventListener('fullscreenchange', update);
   }
   clearFullscreenObservers() { if (!this.fullscreenDocs) return; for (const [doc, update] of this.fullscreenDocs) doc.removeEventListener('fullscreenchange', update); this.fullscreenDocs.clear(); }
+  playAreaTooSmall() {
+    const r = this.stage.getBoundingClientRect(), height = r.height - (parseFloat(getComputedStyle(this.stage).paddingBottom) || 0);
+    // Portrait puzzle boards need five usable touch rows; the normal 338x502
+    // cabinet stays inline. Short landscape cabinets need their own viewport.
+    return r.width < 300 || height < (r.width <= height * 1.25 ? 500 : 300);
+  }
+  ensurePlayableArea(userRequested = false) {
+    if (userRequested) this.nativeFullscreenSeen = false;
+    if (this.mode !== 'playing' || this.fallbackTarget) return false;
+    let doc, target;
+    try { const frame = window.frameElement; if (!frame) return false; doc = window.parent.document; target = frame.closest('.stage') || frame.parentElement; } catch { return false; }
+    if (!target || doc.fullscreenElement || target.classList.contains('mfull')) { if (doc?.fullscreenElement) this.nativeFullscreenSeen = true; return false; }
+    if (this.nativeFullscreenSeen) { this.nativeFullscreenSeen = false; if (this.playAreaTooSmall()) { this.pause(); return false; } }
+    if (!this.playAreaTooSmall()) return false;
+    this.expandCss(doc, target, true); return true;
+  }
+  expandCss(doc, target, automatic = false) {
+    this.clearPointers(); this.fallbackTarget = target; this.fallbackOverflow = doc.body.style.overflow; this.fallbackBody = doc.body; this.autoExpanded = automatic;
+    if (doc !== document) {
+      let style = doc.querySelector('[data-pocket-expand-style]');
+      if (!style) { style = doc.createElement('style'); style.dataset.pocketExpandStyle = ''; doc.head.append(style); }
+      // Scope the temporary layout to this stage. Its normal cabinet is a grid
+      // with a second tools row, so a fixed outer box alone is not sufficient.
+      style.textContent = '.pocket-fallback-expanded{position:fixed!important;inset:0!important;display:block!important;width:100vw!important;height:100vh!important;height:100dvh!important;min-height:0!important;max-width:none!important;max-height:none!important;aspect-ratio:auto!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;overflow:hidden!important;z-index:2147483600!important;background:#14252b!important}.pocket-fallback-expanded>.stage-controls{display:none!important}.pocket-fallback-expanded>iframe{display:block!important;width:100%!important;height:100%!important;min-height:0!important;max-height:none!important;border:0!important}';
+    }
+    doc.body.style.overflow = 'hidden'; target.classList.add('pocket-fallback-expanded'); target.getBoundingClientRect(); this.resize();
+    this.shell.querySelector('[data-pocket-fullscreen]').setAttribute('aria-label', 'Exit expanded view');
+  }
   async toggleFullscreen() {
     if (this.fallbackTarget) { this.exitExpanded(); return; }
     let doc = document, target = this.shell;
     try { if (window.frameElement) { doc = window.parent.document; target = window.frameElement.closest('.stage') || window.frameElement.parentElement; } } catch {}
     this.observeFullscreenDocument(doc);
-    try { if (doc.fullscreenElement) { await doc.exitFullscreen(); return; } if (target.requestFullscreen) { await target.requestFullscreen(); return; } } catch {}
-    this.fallbackTarget = target; this.fallbackOverflow = doc.body.style.overflow; this.fallbackBody = doc.body; doc.body.style.overflow = 'hidden'; target.classList.add('pocket-fallback-expanded');
-    if (doc !== document && !doc.querySelector('[data-pocket-expand-style]')) { const style = doc.createElement('style'); style.dataset.pocketExpandStyle = ''; style.textContent = '.pocket-fallback-expanded{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;z-index:2147483600!important;background:#14252b!important}.pocket-fallback-expanded iframe{width:100%!important;height:100%!important;max-height:none!important;border:0!important}'; doc.head.append(style); }
-    this.shell.querySelector('[data-pocket-fullscreen]').setAttribute('aria-label', 'Exit expanded view');
+    try { if (doc.fullscreenElement) { this.nativeFullscreenSeen = true; await doc.exitFullscreen(); return; } if (target.requestFullscreen) { await target.requestFullscreen(); this.nativeFullscreenSeen = true; return; } } catch {}
+    this.expandCss(doc, target);
   }
-  exitExpanded() { if (!this.fallbackTarget) return; this.fallbackTarget.classList.remove('pocket-fallback-expanded'); if (this.fallbackBody) this.fallbackBody.style.overflow = this.fallbackOverflow; this.fallbackTarget = null; this.fallbackBody = null; this.fallbackOverflow = undefined; this.shell.querySelector('[data-pocket-fullscreen]').setAttribute('aria-label', 'Enter full screen'); }
+  exitExpanded() { if (!this.fallbackTarget) return; if (this.mode === 'playing') this.pause(); this.fallbackTarget.classList.remove('pocket-fallback-expanded'); if (this.fallbackBody) this.fallbackBody.style.overflow = this.fallbackOverflow; this.fallbackTarget = null; this.fallbackBody = null; this.fallbackOverflow = undefined; this.autoExpanded = false; this.shell.querySelector('[data-pocket-fullscreen]').setAttribute('aria-label', 'Enter full screen'); }
 }

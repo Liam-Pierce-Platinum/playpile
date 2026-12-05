@@ -49,4 +49,13 @@ body{-webkit-text-size-adjust:100%}
 .pocket-note{margin-top:10px}
 .pocket-overlay{padding:8px}
 .pocket-actions{margin-top:10px}
+.pocket-panel[data-mode="menu"]{display:flex;flex-direction:column;padding:10px 12px}
+.pocket-panel[data-mode="menu"]>*{flex-shrink:0}
+.pocket-panel[data-mode="menu"] .pocket-eyebrow{display:none}
+.pocket-panel[data-mode="menu"] h1{order:0;font-size:24px;margin-bottom:6px}
+.pocket-panel[data-mode="menu"] .pocket-actions{order:1;margin:0 0 10px}
+.pocket-panel[data-mode="menu"] .pocket-subtitle{order:2}
+.pocket-panel[data-mode="menu"] .pocket-instructions{order:3}
+.pocket-panel[data-mode="menu"] .pocket-menu-content{order:4}
+.pocket-panel[data-mode="menu"] .pocket-note{order:5}
 }

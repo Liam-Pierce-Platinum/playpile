@@ -1,6 +1,36 @@
 // Short, game-specific copy for the arcade. Mechanics come from catalogue.js.
 // Content warnings, controls and saved-progress rules stay in the catalogue.
 export const GAME_COPY = {
+  'portside-queue': {
+    blurb: 'The harbor is busy. Get the right boat to the right people before the bays fill up',
+    about: 'A line of little boats is waiting to leave, and everyone on the quay has a particular ride in mind. Pick a boat from the front of a lane, find room at the loading dock and let matching passengers climb aboard. Twelve harbor puzzles start gently and ask for a little more planning as the lanes get busier. Undo and hints are always free, and your completed harbors stay saved on this device.',
+    tips: 'Look at the passengers at the front of the queue before you fill another bay. A boat that can leave straight away is usually a good start.',
+  },
+  'brass-bloom': {
+    blurb: 'Unfasten a little brass garden, one satisfyingly clicky bolt at a time',
+    about: 'Glass petals and brass leaves overlap in a tiny mechanical flower. Only exposed bolts can come out, and every color needs a place in the toolboxes. Clear a piece to reveal what is underneath, keep an eye on the spare slots and work through twelve increasingly intricate constructions. You can undo a move, ask for a hint or start again without spending anything.',
+    tips: 'A matching toolbox is useful, but opening the next layer can be even better. Leave a little room in the buffer for the bolt you will need next.',
+  },
+  'moonlit-tiles': {
+    blurb: 'Porcelain tiles, a quiet pond and just enough room for one more match',
+    about: 'Lift uncovered garden tiles into a seven-slot tray. Three of the same motif disappear together, making room for the next little decision. Moonlit Tiles has twelve layered gardens, illustrated koi, lanterns, flowers and visiting moths. The layers matter: clearing the right tile can open several others. Undo and hints give you a way out when a promising plan gets a bit tangled.',
+    tips: 'Keep two matching motifs in mind before collecting a third kind. A crowded tray gets awkward much faster than a crowded garden.',
+  },
+  'parcel-petal': {
+    blurb: 'A bird wants a bouquet. Another wants a parcel. Your workbench has other ideas',
+    about: 'Run a little florist workshop by dragging matching items together. Simple supplies turn into better flowers, carefully wrapped gifts and finished orders for twelve bird customers. The supply stations are free to use, so the puzzle is finding room and building the right things rather than waiting for an energy bar. Your workbench and shop progress stay saved in this browser.',
+    tips: 'Check the current order before filling the bench. Merge the things you already have, then make the supplies you are missing.',
+  },
+  'tempo-grove': {
+    blurb: 'Find the beat in a forest that lights up when you play',
+    about: 'Tap four woodland pads as glowing notes meet the timing line. Chords bring both thumbs into the tune, and each clean hit helps the grove bloom. Three original tracks build from a gentle introduction to busier patterns, with accuracy, combos and a grade at the end. Practice a favorite track, adjust the timing to suit your device and come back for a cleaner run.',
+    tips: 'Watch the timing line rather than chasing each note from the top. Start with the first track and find a comfortable two-thumb rhythm.',
+  },
+  mossfire: {
+    blurb: 'A tiny ranger, five wild islands and a forest that is very much fighting back',
+    about: 'Guide a hooded ranger through five compact forest islands with a touch stick and a big dash button. Move to dodge, then stop for the bow to aim and fire. Read the warning marks and choose upgrades between encounters. Each island introduces a different problem before the final boss puts the whole kit to work. Camps and personal records stay saved on this device.',
+    tips: 'Move out of a warning mark before it fills. Save the dash for a tight spot and choose an upgrade that fits the way you are playing.',
+  },
   'harbor-rush': {
     blurb: 'Pick up a parcel and thread your way through harbor traffic.',
     about: 'Choose a standard delivery, carry fragile cargo or take on a rival courier. The route line leaves you free to cut through the parks. Between jobs, find twelve landmarks or put your earnings into the engine, tires and cargo protection.',

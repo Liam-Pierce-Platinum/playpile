@@ -14,6 +14,12 @@
 // /category/driving/.
 
 export const KW = {
+  'portside-queue': 'boat sorting puzzle game',
+  'brass-bloom': 'screw sorting puzzle game',
+  'moonlit-tiles': 'triple tile matching game',
+  'parcel-petal': 'flower merge puzzle game',
+  'tempo-grove': 'touch rhythm music game',
+  mossfire: 'forest action adventure game',
   'harbor-rush': 'courier driving game',
   'neon-repo': 'vehicle recovery game',
   'skyline-stunt-club': 'rooftop driving game',

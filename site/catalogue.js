@@ -14,6 +14,48 @@
 import { GAME_COPY } from './arcade-copy.js';
 export const GAMES = [
   {
+    slug: 'portside-queue', title: 'Portside Queue', how: 'local',
+    tag: 'Harbor queue puzzle', cat: 'Puzzle', added: '2026-12-04',
+    tags: ['new', 'mobile', 'touch', 'logic', 'boats', 'sorting', 'portrait'],
+    content: 'A cheerful harbor puzzle with animated passengers and boats. No violence, purchases or chat.',
+    controls: [['Tap / click', 'send a front boat to a loading bay'], ['Undo', 'take back the last move'], ['Hint', 'find a useful departure'], ['P / Esc', 'pause'], ['M', 'mute all sound']],
+  },
+  {
+    slug: 'brass-bloom', title: 'Brass & Bloom', how: 'local',
+    tag: 'Mechanical flower puzzle', cat: 'Puzzle', added: '2026-12-04',
+    tags: ['new', 'mobile', 'touch', 'screws', 'sorting', 'logic', 'flowers', 'portrait'],
+    content: 'Colorful bolts and decorative mechanical flowers. Falling pieces, gentle sparkles and no violence or purchases.',
+    controls: [['Tap / click', 'remove an exposed bolt'], ['Undo', 'put the last bolt back'], ['Hint', 'highlight a useful bolt'], ['P / Esc', 'pause'], ['M', 'mute all sound']],
+  },
+  {
+    slug: 'moonlit-tiles', title: 'Moonlit Tiles', how: 'local',
+    tag: 'Garden triple match', cat: 'Puzzle', added: '2026-12-04',
+    tags: ['new', 'mobile', 'touch', 'tiles', 'triple match', 'matching', 'garden', 'relaxing'],
+    content: 'A moonlit garden matching puzzle with porcelain tiles, fireflies and gentle visual effects. No violence or purchases.',
+    controls: [['Tap / click', 'move an uncovered tile to the tray'], ['Match three', 'clear three identical motifs'], ['Undo / Hint', 'recover a move or find a useful tile'], ['P / Esc', 'pause'], ['M', 'mute all sound']],
+  },
+  {
+    slug: 'parcel-petal', title: 'Parcel & Petal', how: 'local',
+    tag: 'Florist merge workshop', cat: 'Puzzle', added: '2026-12-04',
+    tags: ['new', 'mobile', 'touch', 'merge', 'crafting', 'flowers', 'cosy', 'orders'],
+    content: 'A friendly florist workshop with bird customers and illustrated flowers and parcels. No violence, purchases or energy timers.',
+    controls: [['Drag', 'merge two matching items'], ['Tap supplies', 'make another item'], ['Send', 'deliver the two requested items'], ['P / Esc', 'pause'], ['M', 'mute all sound']],
+  },
+  {
+    slug: 'tempo-grove', title: 'Tempo Grove', how: 'local',
+    tag: 'Woodland touch rhythm', cat: 'Arcade', added: '2026-12-04',
+    tags: ['new', 'mobile', 'touch', 'rhythm', 'music', 'timing', 'original soundtrack'],
+    content: 'A woodland rhythm game with glowing notes, reactive lights and original music. No rapid full-screen strobe or violence.',
+    controls: [['Touch pads', 'tap notes at the timing line; use two fingers for chords'], ['D F J K', 'the four rhythm pads on a keyboard'], ['P / Esc', 'pause'], ['M', 'mute all sound']],
+  },
+  {
+    slug: 'mossfire', title: 'Mossfire', how: 'local',
+    tag: 'One-thumb forest adventure', cat: 'Action', added: '2026-12-04',
+    tags: ['new', 'mobile', 'touch', 'action', 'adventure', 'archery', 'forest', 'boss'],
+    content: 'A small ranger fights fantasy forest creatures with magical shots. Enemies disappear in particles; no blood. Includes attack telegraphs, hit effects and a boss.',
+    controls: [['Drag', 'move the ranger; stop moving to fire automatically'], ['Dash button / Space', 'dodge a dangerous attack'], ['WASD / arrows', 'move with a keyboard'], ['P / Esc', 'pause'], ['M', 'mute all sound']],
+  },
+  {
     slug: 'harbor-rush', title: 'Harbor Rush', how: 'local',
     tag: 'Open-city courier', cat: 'Driving', added: '2026-11-19',
     tags: ['courier', 'open world', 'driving', 'upgrades', 'mobile'],

@@ -1,0 +1,61 @@
+:root{color-scheme:dark;font-family:Arial,sans-serif;background:#14252b;color:#f7f1dc}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none}
+body{-webkit-text-size-adjust:100%}
+.pocket-shell{--accent:#b1e2b2;position:relative;display:flex;flex-direction:column;width:100%;height:100vh;height:100dvh;background:#14252b;isolation:isolate}
+.pocket-toolbar{height:52px;min-height:52px;display:flex;align-items:center;gap:8px;padding:3px max(8px,env(safe-area-inset-right)) 3px max(12px,env(safe-area-inset-left));border-bottom:1px solid #ffffff1c;background:#0c1b20;z-index:4}
+.pocket-brand{color:var(--accent);font:800 11px/1 Arial,sans-serif;letter-spacing:1.2px;text-decoration:none;margin-right:4px}
+.pocket-title{font-size:15px;font-weight:700;line-height:1.2;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+.pocket-toolbar button{display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;min-width:44px;border:1px solid #ffffff20;border-radius:12px;color:#f6f2df;background:#ffffff07;cursor:pointer}
+.pocket-toolbar button:hover{background:#ffffff15}
+.pocket-toolbar button:focus-visible,.pocket-overlay button:focus-visible,.pocket-menu-content button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.pocket-toolbar button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pocket-stage{position:relative;flex:1;min-height:0;overflow:hidden;touch-action:none;padding-bottom:env(safe-area-inset-bottom);background:var(--back,#14252b)}
+.pocket-canvas{display:block;width:100%;height:100%;touch-action:none;-webkit-tap-highlight-color:transparent;outline:none;user-select:none;-webkit-user-select:none}
+.pocket-overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:linear-gradient(180deg,#08191b88,#06171cbb);backdrop-filter:blur(5px);z-index:3;overflow:auto;touch-action:pan-y}
+.pocket-overlay[hidden]{display:none}
+.pocket-panel{position:relative;width:min(100%,420px);max-height:100%;overflow-y:auto;text-align:center;border:1px solid #fff3;border-radius:25px;background:linear-gradient(145deg,#213a3ff5,#10282cf5);padding:25px 23px;box-shadow:0 22px 70px #0006;color:#f7f1dc}
+.pocket-eyebrow{color:var(--accent);font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;margin:0 0 9px}
+.pocket-panel h1{font:800 clamp(27px,6vw,38px)/1.05 'Trebuchet MS',Arial,sans-serif;letter-spacing:-1.2px;margin:0 0 10px;text-wrap:balance}
+.pocket-subtitle{font-size:16px;line-height:1.45;color:#cee0d9;margin:0 0 15px}
+.pocket-instructions{font-size:15px;line-height:1.5;color:#d4e0dc;margin:0 0 19px;white-space:pre-line}
+.pocket-actions{display:flex;flex-wrap:wrap;gap:9px;justify-content:center;margin-top:15px}
+.pocket-actions button,.pocket-menu-content button{font:700 15px/1.2 Arial,sans-serif;min-height:46px;padding:12px 18px;border:1px solid #ffffff35;background:#fff1;color:#f7f1dc;border-radius:13px;cursor:pointer;touch-action:manipulation}
+.pocket-actions .pocket-primary{background:var(--accent);color:#10272b;border-color:transparent;box-shadow:0 4px 0 #0004;min-width:150px}
+.pocket-menu-content{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.pocket-menu-content[hidden]{display:none}
+.pocket-menu-content:empty{display:none}
+.pocket-menu-content label{font-size:15px}
+.pocket-menu-content select{font:15px Arial,sans-serif;padding:10px;background:#173238;border:1px solid #fff4;color:#fff;border-radius:10px;min-height:44px}
+.pocket-score{font-size:30px;font-weight:800;color:var(--accent);margin:10px 0}
+.pocket-note{color:#a4bdb7;font-size:12px;line-height:1.4;margin:18px 0 0}
+.pocket-toast{position:absolute;left:50%;bottom:var(--pocket-toast-bottom,max(78px,env(safe-area-inset-bottom)));transform:translateX(-50%);max-width:90%;width:max-content;padding:11px 16px;border:1px solid #ffffff3b;border-radius:14px;background:#0b2229ee;color:#fff6df;font:700 14px/1.4 Arial,sans-serif;pointer-events:none;z-index:5;box-shadow:0 8px 24px #0003;text-align:center}
+.pocket-toast[hidden]{display:none}
+.pocket-fallback-expanded{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;z-index:2147483600!important;background:#14252b!important}
+.pocket-fallback-expanded iframe{width:100%!important;height:100%!important;max-height:none!important;border:0!important}
+.pocket-stage:fullscreen,.pocket-shell:fullscreen{width:100vw;height:100vh;height:100dvh}
+.pocket-reduced *{scroll-behavior:auto!important}
+@media(max-width:390px){.pocket-brand{display:none}
+.pocket-toolbar{gap:5px;padding-left:10px}
+.pocket-panel{padding:21px 16px}
+.pocket-panel h1{font-size:30px}
+}
+@media(max-height:450px){.pocket-toolbar{height:48px;min-height:48px;padding-top:2px;padding-bottom:2px}
+.pocket-toolbar button{height:44px}
+.pocket-panel{padding:16px 22px;width:min(100%,590px)}
+.pocket-panel h1{font-size:27px}
+.pocket-instructions{font-size:14px;margin-bottom:10px}
+.pocket-subtitle{margin-bottom:8px}
+.pocket-note{margin-top:10px}
+.pocket-overlay{padding:8px}
+.pocket-actions{margin-top:10px}
+.pocket-panel[data-mode="menu"]{display:flex;flex-direction:column;padding:10px 12px}
+.pocket-panel[data-mode="menu"]>*{flex-shrink:0}
+.pocket-panel[data-mode="menu"] .pocket-eyebrow{display:none}
+.pocket-panel[data-mode="menu"] h1{order:0;font-size:24px;margin-bottom:6px}
+.pocket-panel[data-mode="menu"] .pocket-actions{order:1;margin:0 0 10px}
+.pocket-panel[data-mode="menu"] .pocket-subtitle{order:2}
+.pocket-panel[data-mode="menu"] .pocket-instructions{order:3}
+.pocket-panel[data-mode="menu"] .pocket-menu-content{order:4}
+.pocket-panel[data-mode="menu"] .pocket-note{order:5}
+}

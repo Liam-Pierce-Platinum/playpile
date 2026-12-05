@@ -23,6 +23,7 @@ function setup(migrate = false) {
       .split('CREATE INDEX IF NOT EXISTS engagement_visitor_visit')[0];
     db.exec('CREATE INDEX IF NOT EXISTS engagement_game_visit' + gameViews);
     db.exec(read('migrate-returning-visitors.sql'));
+    db.exec(read('migrate-acquisition.sql'));
   } else db.exec(read('schema.sql'));
   const env = { DB: { prepare: sql => ({ bind: (...params) => ({ run: async () => db.prepare(sql).run(...params) }) }) } };
   async function send({ visit = 1, page = 1, ms = 60000, playMs = 30000, game, visitor } = {}) {

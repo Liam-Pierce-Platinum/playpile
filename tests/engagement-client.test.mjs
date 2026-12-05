@@ -55,7 +55,7 @@ async function withBrowser(options, run) {
   const send = (url, body) => {
     assert.equal(url, endpoint);
     const record = JSON.parse(body);
-    assert.deepEqual(Object.keys(record).sort(), ['ms', 'page', 'playMs', 'visit', ...(record.game ? ['game'] : []), ...(record.visitor ? ['visitor'] : [])].sort());
+    assert.deepEqual(Object.keys(record).sort(), ['ms', 'page', 'playMs', 'visit', ...(record.acquisition ? ['acquisition'] : []), ...(record.game ? ['game'] : []), ...(record.visitor ? ['visitor'] : [])].sort());
     assert.ok(Number.isInteger(record.ms) && record.ms >= 0);
     assert.ok(Number.isInteger(record.playMs) && record.playMs >= 0 && record.playMs <= record.ms);
     reports.push(record);
@@ -77,6 +77,7 @@ async function withBrowser(options, run) {
   const document = Object.assign(new BrowserEvents(), {
     hidden: false,
     visibilityState: 'visible',
+    referrer: options.referrer || '',
     hasFocus: () => focused,
     getElementById: id => id === 'frame' ? frame : null,
     querySelector: selector => selector === '#frame' || selector === 'iframe#frame' ? frame : null,
@@ -85,14 +86,14 @@ async function withBrowser(options, run) {
   const crypto = {
     randomUUID: () => '00000000-0000-4000-8000-' + String(++uuidCounter).padStart(12, '0'),
   };
-  const location = { hostname: 'playpile.net', origin: 'https://playpile.net', pathname: options.path ?? (options.frame ? '/play/sky-aces-plane-dogfight-game/' : '/') };
+  const location = { hostname: 'playpile.net', origin: 'https://playpile.net', search: options.query || '', pathname: options.path ?? (options.frame ? '/play/sky-aces-plane-dogfight-game/' : '/') };
   Object.assign(window, { self: window, top: options.embedded ? {} : window, crypto, location });
   class ClockDate extends Date {
     static now() { return baseTime + elapsed; }
   }
   const globals = {
     window, document, navigator, sessionStorage, localStorage, crypto, location, Date: ClockDate,
-    performance: { now: () => elapsed },
+    performance: { now: () => elapsed, getEntriesByType: () => [{ type: options.navigationType || 'navigate' }] },
     MutationObserver: class {
       constructor(callback) { this.callback = callback; }
       observe() { onFrameVisibilityChange = this.callback; }
@@ -187,6 +188,10 @@ async function withBrowser(options, run) {
     },
     async pagehide() {
       window.dispatch('pagehide', { persisted: false });
+      await settle();
+    },
+    async restore() {
+      window.dispatch('pageshow', { persisted: true });
       await settle();
     },
   };
@@ -291,9 +296,9 @@ test('a standalone game starts play time only after trusted input', async () => 
   });
 });
 
-test('new games retain aggregate dwell, trusted play and consented identity while attribution awaits the live Worker', async () => {
-  const pending = ['portside-queue', 'brass-bloom', 'moonlit-tiles', 'parcel-petal', 'tempo-grove', 'mossfire'];
-  for (const slug of pending) {
+test('new games report their own catalogue IDs with trusted play and consented identity', async () => {
+  const recentGames = ['portside-queue', 'brass-bloom', 'moonlit-tiles', 'parcel-petal', 'tempo-grove', 'mossfire'];
+  for (const slug of recentGames) {
     const game = GAMES.find(game => game.slug === slug);
     assert.ok(game, `${slug} must remain a recognized catalogue game`);
     for (const framed of [false, true]) {
@@ -318,20 +323,20 @@ test('new games retain aggregate dwell, trusted play and consented identity whil
         assert.equal(report.visitor, identity.visitor);
         assert.equal(report.visit, identity.visit);
         assert.equal(report.page, identity.page);
-        assert.equal(Object.hasOwn(report, 'game'), false, 'omit game entirely; null is not backward compatible');
+        assert.equal(report.game, slug);
         const writes = [];
         const env = { DB: { prepare: () => ({ bind: (...params) => ({ run: async () => writes.push(params) }) }) } };
         const response = await engagementWorker.fetch(new Request(endpoint, { method: 'POST', headers: {
           Origin: 'https://playpile.net', 'Content-Type': 'text/plain;charset=UTF-8',
         }, body: JSON.stringify(report) }), env);
         assert.equal(response.status, 204);
-        assert.deepEqual(writes[0].slice(2), [18_000, 5_000, null, identity.visitor]);
+        assert.deepEqual(writes[0].slice(2), [18_000, 5_000, slug, identity.visitor, 'direct-unknown']);
       });
     }
   }
 });
 
-test('existing games retain their per-game attribution and consented visitor under the temporary gate', async () => {
+test('existing games retain their per-game attribution and consented browser code', async () => {
   for (const slug of ['sky-aces', 'curveball']) {
     await withBrowser({ path: `/games/${slug}/` }, async browser => {
       browser.choose(true);
@@ -372,8 +377,95 @@ test('internal navigation keeps one visit and inactivity starts a new visit', as
   assert.notEqual(game.visit, later.visit);
 });
 
+test('same-tab gameplay inherits the arrival source through navigation and reload', async () => {
+  const stored = new Map();
+  const time = 2_000_000_000_000;
+  const query = '?utm_source=instagram&utm_medium=paid_social&fbclid=a-private-click-id';
+  let landing;
+  await withBrowser({ stored, time, query }, async browser => { landing = browser.reports[0]; });
+  await withBrowser({ stored, time: time + 2_000, path: '/games/sky-aces/', referrer: 'https://playpile.net/?' + query.slice(1) }, async browser => {
+    await browser.active();
+    await browser.advance(5_000);
+    await browser.pagehide();
+    const played = browser.reports.at(-1);
+    assert.equal(played.visit, landing.visit);
+    assert.equal(played.acquisition, 'paid-instagram');
+    assert.equal(played.playMs, 5_000);
+    assert.ok(!JSON.stringify(browser.reports).includes('a-private-click-id'));
+    assert.ok(!JSON.stringify([...stored.values()]).includes('a-private-click-id'));
+  });
+  await withBrowser({ stored, time: time + 7_000, query, navigationType: 'reload' }, async browser => {
+    assert.equal(browser.reports[0].visit, landing.visit);
+    assert.equal(browser.reports[0].acquisition, 'paid-instagram');
+  });
+});
+
+test('a new external click in the same tab acquires its own visit', async () => {
+  const stored = new Map();
+  const time = 2_000_000_000_000;
+  let landing;
+  await withBrowser({ stored, time, referrer: 'https://www.google.com/' }, async browser => {
+    landing = browser.reports[0];
+    assert.equal(landing.acquisition, 'organic-search');
+  });
+  await withBrowser({ stored, time: time + 2_000, referrer: 'https://instagram.com/' }, async browser => {
+    assert.notEqual(browser.reports[0].visit, landing.visit);
+    assert.equal(browser.reports[0].acquisition, 'social-unclassified');
+  });
+});
+
+test('expiry and browser history cannot replay stale campaign attribution', async () => {
+  const stored = new Map();
+  const time = 2_000_000_000_000;
+  const query = '?utm_source=tiktok&utm_medium=organic_social';
+  await withBrowser({ stored, time, query }, async browser => {
+    const landing = browser.reports[0];
+    assert.equal(landing.acquisition, 'organic-tiktok');
+    browser.jumpClock(31 * 60_000);
+    await browser.restore();
+    await browser.active();
+    await browser.advance(5_000);
+    await browser.pagehide();
+    assert.notEqual(browser.reports.at(-1).visit, landing.visit);
+    assert.equal(browser.reports.at(-1).acquisition, 'direct-unknown');
+  });
+  await withBrowser({ stored, time: time + 65 * 60_000, query, navigationType: 'back_forward' }, async browser => {
+    assert.equal(browser.reports[0].acquisition, 'direct-unknown');
+  });
+});
+
+test('activity in an idle tab starts an unknown-source visit without replaying the landing tag', async () => {
+  await withBrowser({ query: '?utm_source=facebook&utm_medium=paid_social' }, async browser => {
+    const landing = browser.reports[0];
+    assert.equal(landing.acquisition, 'paid-facebook');
+    browser.jumpClock(31 * 60_000);
+    await browser.active();
+    await browser.advance(5_000);
+    await browser.pagehide();
+    assert.notEqual(browser.reports.at(-1).visit, landing.visit);
+    assert.equal(browser.reports.at(-1).acquisition, 'direct-unknown');
+  });
+});
+
+test('the visit source survives allowed and declined repeat analytics without carrying the browser ID forward', async () => {
+  await withBrowser({ query: '?utm_source=reddit&utm_medium=organic_social' }, async browser => {
+    const landing = browser.reports[0];
+    browser.choose(true);
+    const identified = browser.reports.at(-1);
+    browser.choose(false);
+    const anonymous = browser.reports.at(-1);
+    assert.equal(landing.acquisition, 'organic-reddit');
+    assert.equal(identified.acquisition, 'organic-reddit');
+    assert.equal(anonymous.acquisition, 'organic-reddit');
+    assert.ok(identified.visitor);
+    assert.equal(anonymous.visitor, undefined);
+    assert.notEqual(identified.visit, anonymous.visit);
+  });
+});
+
 test('GPC and Do Not Track suppress duration reports', async () => {
-  for (const options of [{ gpc: true }, { dnt: '1' }]) {
+  const query = '?utm_source=instagram&utm_medium=paid_social';
+  for (const options of [{ gpc: true, query }, { dnt: '1', query }]) {
     await withBrowser(options, async browser => {
       await browser.active();
       await browser.advance(40_000);

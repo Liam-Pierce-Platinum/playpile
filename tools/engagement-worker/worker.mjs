@@ -2,6 +2,13 @@ const ORIGINS = new Set(['https://playpile.net', 'https://www.playpile.net']);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const MAX_BODY_BYTES = 256;
 const MAX_PAGE_MS = 8 * 60 * 60 * 1000;
+// Fixed labels only: never accept raw referrers, click IDs or campaign text.
+const ACQUISITION_SOURCES = new Set([
+  'paid-instagram', 'paid-facebook', 'paid-meta', 'paid-tiktok', 'paid-search', 'paid-other',
+  'hook-a', 'hook-b', 'organic-instagram', 'organic-facebook', 'organic-tiktok',
+  'organic-reddit', 'organic-youtube', 'organic-search', 'organic-social',
+  'social-unclassified', 'referral', 'shared-challenge', 'direct-unknown',
+]);
 // Canonical IDs from site/catalogue.js. Keep this self-contained for dashboard deploys.
 const GAMES = new Set([
   'portside-queue', 'brass-bloom', 'moonlit-tiles', 'parcel-petal', 'tempo-grove', 'mossfire',
@@ -25,8 +32,8 @@ const GAMES = new Set([
 ]);
 
 const UPSERT = `
-  INSERT INTO engagement_pages (visit_id, page_id, active_ms, play_ms, game_id, visitor_id, last_seen_at)
-  VALUES (?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+  INSERT INTO engagement_pages (visit_id, page_id, active_ms, play_ms, game_id, visitor_id, acquisition, last_seen_at)
+  VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
   ON CONFLICT (visit_id, page_id) DO UPDATE SET
     active_ms = MAX(engagement_pages.active_ms, excluded.active_ms),
     play_ms = COALESCE(MAX(engagement_pages.play_ms, excluded.play_ms),
@@ -81,9 +88,10 @@ function validPayload(payload) {
   if (!payload || typeof payload !== 'object') return false;
   const hasPlay = Object.hasOwn(payload, 'playMs');
   const hasGame = Object.hasOwn(payload, 'game');
-  const allowed = new Set(['visit', 'page', 'ms', 'playMs', 'game', 'visitor']);
+  const allowed = new Set(['visit', 'page', 'ms', 'playMs', 'game', 'visitor', 'acquisition']);
   if (Object.keys(payload).some(key => !allowed.has(key))) return false;
   if (hasGame && (!hasPlay || !GAMES.has(payload.game))) return false;
+  if (Object.hasOwn(payload, 'acquisition') && !ACQUISITION_SOURCES.has(payload.acquisition)) return false;
   if (Object.hasOwn(payload, 'visitor') &&
       (typeof payload.visitor !== 'string' || !UUID.test(payload.visitor))) return false;
   const { visit, page, ms, playMs } = payload;
@@ -144,10 +152,10 @@ export default {
     }
     if (!validPayload(payload)) return respond(400, origin);
 
-    const { visit, page, ms, playMs, game, visitor } = payload;
+    const { visit, page, ms, playMs, game, visitor, acquisition } = payload;
     try {
       await env.DB.prepare(UPSERT).bind(visit.toLowerCase(), page.toLowerCase(), ms, playMs ?? null,
-        game ?? null, visitor?.toLowerCase() ?? null).run();
+        game ?? null, visitor?.toLowerCase() ?? null, acquisition ?? null).run();
       return respond(204, origin);
     } catch {
       return respond(503, origin);

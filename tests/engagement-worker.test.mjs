@@ -35,10 +35,25 @@ test('engagement worker accepts both production origins and preserves missing pl
   }
   assert.equal(writes.length, 2);
   for (const { sql, params } of writes) {
-    assert.deepEqual(params, [VISIT, PAGE, 12345, null, null, null]);
+    assert.deepEqual(params, [VISIT, PAGE, 12345, null, null, null, null]);
     assert.match(sql, /ON CONFLICT \(visit_id, page_id\) DO UPDATE/);
     assert.match(sql, /MAX\(engagement_pages\.active_ms, excluded\.active_ms\)/);
   }
+});
+
+test('acquisition accepts fixed labels within the beacon limit and rejects unstructured values', async () => {
+  const { writes, env } = database();
+  const session = { ...payload, ms: 28800000, playMs: 28800000, game: 'skyline-stunt-club', visitor: VISIT };
+  for (const acquisition of ['hook-a', 'paid-meta', 'organic-instagram', 'social-unclassified', 'direct-unknown']) {
+    const body = JSON.stringify({ ...session, acquisition });
+    assert.ok(Buffer.byteLength(body) <= 256);
+    assert.equal((await worker.fetch(collect(body), env)).status, 204);
+    assert.equal(writes.at(-1).params[6], acquisition);
+  }
+  for (const acquisition of [null, {}, ['hook-a'], 'Instagram', 'visitor@example.com', 'https://example.com/path?a=1']) {
+    assert.equal((await worker.fetch(collect(JSON.stringify({ ...session, acquisition })), env)).status, 400);
+  }
+  assert.equal(writes.length, 5);
 });
 
 test('visitor UUID is optional, canonicalized, and fits alongside every game at maximum totals', async () => {

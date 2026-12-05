@@ -132,3 +132,77 @@ session cohorts, not exact calendar-minute totals or a fixed-day retention rate.
 The migration is additive and preserves per-game and site-wide views. A code
 rollback can leave the new columns and views in place. Do not rerun the ALTERs,
 attach identities to older records, or discard existing telemetry.
+
+## Acquisition and retention reports
+
+Acquisition is a short, allowlisted source code attached to a tab visit.
+The timer does not store the original URL, referrer URL, click ID or free-text
+campaign values. Internal navigation carries the existing visit source. Traffic
+with a known paid marker is grouped separately from explicit organic links.
+An unlabeled social visit can originate from either ads or ordinary posts,
+and direct or unknown visits can include players who originally came via ads.
+Neither bucket provides an ads-off baseline. Historical visits and old clients
+without acquisition data remain `unmeasured`.
+
+Run the three read-only queries in `acquisition-report.sql` individually in
+private D1 Console. Replace the numbered parameters with quoted UTC timestamp
+strings. A Pacific reporting period uses UTC bounds calculated from each local
+midnight independently so daylight saving transitions do not shift the range.
+
+- **Visit conversion** groups by that visit's first recorded page source. Only
+  visits with a play measurement form the conversion denominator, and only
+  positive play time counts as playing. D1 measures only tracked visits.
+- **Daily playing browsers** deduplicates consenting browser codes across all
+  sources and visits on a UTC visit-start day. The companion counts quantify
+  measured play and identifiable coverage. This is an observed browser count
+  in the consenting sample. One person using different browsers or devices can
+  count more than once, and anonymous players cannot be deduplicated.
+- **D7 and D30 retention** groups first recorded playing visits by their source.
+  To return, the browser must record play in a visit attributed to the UTC
+  calendar day exactly 7 or 30 days after its first playing visit. The current
+  visit's source does not change the browser's original cohort, and same-day
+  repeats and browsing without play do not qualify. Maturity is evaluated
+  separately for each rate once the corresponding return day has fully passed.
+  A zero-sized denominator produces a missing rate.
+
+These reports date play by its visit's first stored beacon. The cumulative
+timer cannot split a visit across midnight or recover exact first-ever play for
+anonymous history. Optional browser IDs expire and may be cleared, and game
+testing traffic can enter the totals. Browser counts cannot be summed across
+sources or days to calculate a unique audience. Keep report data private and
+share aggregates only.
+
+### Tag links before sharing them
+
+Add tags to the actual clickable destination. Keep any existing `lang` value
+so players land in the language shown in the post or ad.
+
+| Placement | Parameters |
+| --- | --- |
+| Paid Instagram | `utm_source=instagram&utm_medium=paid_social` |
+| Paid Facebook | `utm_source=facebook&utm_medium=paid_social` |
+| Paid Meta across placements | `utm_source=meta&utm_medium=paid_social` |
+| TikTok profile or post link | `utm_source=tiktok&utm_medium=organic_social` |
+| Instagram Story or profile link | `utm_source=instagram&utm_medium=organic_social` |
+| Reddit community link | `utm_source=reddit&utm_medium=organic_social` |
+| Player-shared challenge | `utm_source=playpile&utm_medium=challenge_share` |
+
+Use the featured game's canonical URL when a post shows one game. Existing
+Spanish hook test tags remain separate as `hook-a` and `hook-b`. For other
+links the collector reports the category and discards campaign and creative
+values. Comparing future creatives separately requires registering fixed
+labels for them before they run. Channel counts measure acquisition as
+classified by the landing, while a controlled holdout measures incremental
+traffic attributable to advertising.
+
+### Deploy acquisition tracking
+
+1. Check `PRAGMA table_info(engagement_pages)` and run
+   `migrate-acquisition.sql` once on the existing database after the returning
+   visitor migration. Verify the nullable `acquisition` column and
+   `engagement_acquisition_visits` view. For a new database use `schema.sql`.
+2. Deploy the updated Worker with the existing D1 binding. Older clients omit
+   the new field and remain compatible.
+3. Deploy the site client. Verify a known tagged entry and a direct entry,
+   then check the aggregate source report after a game input. Label those
+   verification visits as testing when reviewing rollout totals.

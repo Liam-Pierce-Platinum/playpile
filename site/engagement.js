@@ -1,5 +1,6 @@
 import { gameForPath } from './engagement-games.js';
 import { visitorCode, analyticsChoice, privacyBlocked, isAudienceStorageKey, showAnalyticsChoice } from './audience.js';
+import { acquisitionForEntry, ACQUISITION_CHANNELS } from './acquisition.js';
 
 const STORAGE_KEY = 'pp.engagement.visit';
 const IDLE_MS = 90_000;
@@ -10,14 +11,6 @@ const MAX_PAGE_MS = 8 * 60 * 60_000;
 const ACTIVITY = ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart', 'touchmove'];
 const CAPTURE = { capture: true, passive: true };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-// Temporary transport-only compatibility gate. Remove these IDs only after the
-// live engagement Worker is verified to accept all six. Route recognition and
-// trusted-input play timing must continue to use gameId even while attribution
-// is held: older Workers reject the entire beacon for an unknown game field.
-const PENDING_GAME_ATTRIBUTION = new Set([
-  'portside-queue', 'brass-bloom', 'moonlit-tiles',
-  'parcel-petal', 'tempo-grove', 'mossfire',
-]);
 let started = false;
 
 export function startEngagement(endpoint) {
@@ -29,24 +22,31 @@ export function startEngagement(endpoint) {
   const visible = () => document.visibilityState === 'visible';
   const focused = () => visible() && document.hasFocus();
   const gameId = gameForPath(location.pathname);
-  const reportGameId = PENDING_GAME_ATTRIBUTION.has(gameId) ? null : gameId;
   const standalone = Boolean(gameId && location.pathname?.startsWith('/games/'));
   const frame = document.getElementById('frame');
   const gameFocused = () => Boolean(gameId && (standalone || (frame && !frame.hidden && document.activeElement === frame)));
   // This identity is immutable for a page record. A changed choice starts a new
   // record, so previous anonymous time can never become linked retroactively.
   let pageVisitor = visitorCode();
-  const freshVisit = () => ({ id: crypto.randomUUID(), last: Date.now(), visitor: pageVisitor });
-  function readVisit() {
+  const entry = acquisitionForEntry(location.search, document.referrer, location.origin);
+  const navigationType = performance.getEntriesByType?.('navigation')[0]?.type;
+  const freshVisit = (acquisition = 'direct-unknown') => ({ id: crypto.randomUUID(), last: Date.now(), visitor: pageVisitor, acquisition });
+  function readVisit(initial = false) {
     try {
       const saved = JSON.parse(sessionStorage.getItem(STORAGE_KEY));
       const age = Date.now() - saved?.last;
-      if (UUID.test(saved?.id || '') && age >= 0 && age < VISIT_GAP_MS && (saved.visitor ?? null) === pageVisitor) return saved;
+      if (UUID.test(saved?.id || '') && age >= 0 && age < VISIT_GAP_MS) {
+        // A fresh external click can arrive in the same tab. A refresh or a
+        // return through browser history cannot acquire the old URL again.
+        if (initial && entry.external && navigationType !== 'reload' && navigationType !== 'back_forward') return freshVisit(entry.channel);
+        const acquisition = ACQUISITION_CHANNELS.has(saved.acquisition) ? saved.acquisition : undefined;
+        return (saved.visitor ?? null) === pageVisitor ? { ...saved, acquisition } : freshVisit(acquisition);
+      }
     } catch { /* Tracking still works for the current page. */ }
-    return freshVisit();
+    return freshVisit(initial && navigationType !== 'back_forward' && navigationType !== 'reload' ? entry.channel : undefined);
   }
 
-  let visit = readVisit();
+  let visit = readVisit(true);
   let page = crypto.randomUUID();
   let activeMs = 0, delivered = -1, sending;
   let gameMs = 0, deliveredPlay = -1;
@@ -101,7 +101,12 @@ export function startEngagement(endpoint) {
     const playMs = Math.min(ms, Math.floor(gameMs));
     if ((ms <= delivered && playMs <= deliveredPlay) || (!final && sending === page)) return;
     const reportPage = page;
-    const body = JSON.stringify({ visit: visit.id, page: reportPage, ms, playMs, ...(reportGameId ? { game: reportGameId } : {}), ...(pageVisitor ? { visitor: pageVisitor } : {}) });
+    const body = JSON.stringify({
+      visit: visit.id, page: reportPage, ms, playMs,
+      ...(visit.acquisition ? { acquisition: visit.acquisition } : {}),
+      ...(gameId ? { game: gameId } : {}),
+      ...(pageVisitor ? { visitor: pageVisitor } : {}),
+    });
     const acknowledge = () => {
       if (page !== reportPage) return;
       delivered = Math.max(delivered, ms);
@@ -133,7 +138,8 @@ export function startEngagement(endpoint) {
       // old ID after revocation or attach pending time to the replacement ID.
       // The unreported remainder (normally <=30 seconds) is discarded here.
       pageVisitor = next;
-      newPage(freshVisit());
+      const acquisition = Date.now() - visit.last < VISIT_GAP_MS ? visit.acquisition : 'direct-unknown';
+      newPage(freshVisit(acquisition));
       saveVisit();
     }
     if (privacyBlocked()) { running = false; playing = false; return false; }
@@ -187,9 +193,12 @@ export function startEngagement(endpoint) {
   });
   window.addEventListener('pageshow', event => {
     if (!event.persisted) return;
-    if (!ensureIdentity()) return;
+    if (privacyBlocked()) { ensureIdentity(); return; }
+    const next = visitorCode();
+    const identityChanged = next !== pageVisitor;
+    pageVisitor = next;
     const saved = readVisit();
-    if (saved.id !== visit.id) newPage(saved);
+    if (identityChanged || saved.id !== visit.id) newPage(saved);
     else visit = saved;
     updateFocus();
   });

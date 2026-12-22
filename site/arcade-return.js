@@ -34,9 +34,17 @@ export function mountReturnShelf(el) {
 
   function paint() {
     const entries = savedGames();
-    const signature = JSON.stringify(entries.map(({game, recent, favourite}) => [game.slug, recent, favourite]));
+    const showEmpty = !entries.length && location.hash === '#back-for-more';
+    const signature = JSON.stringify([showEmpty, entries.map(({game, recent, favourite}) => [game.slug, recent, favourite])]);
     if (signature === rendered) return;
     rendered = signature;
+
+    // First-time visitors should see the games straight away. Keep the empty
+    // message available if they explicitly open the shelf from their profile.
+    if (!entries.length && !showEmpty) {
+      el.replaceChildren();
+      return;
+    }
 
     const offset = el.querySelector('.return-strip')?.scrollLeft || 0;
     el.innerHTML = `<section class="return-shelf" id="back-for-more" aria-labelledby="returnTitle">
@@ -47,16 +55,21 @@ export function mountReturnShelf(el) {
     if (offset) el.querySelector('.return-strip')?.scrollTo(offset, 0);
   }
 
-  paint();
+  function navigate() {
+    paint();
+    if (location.hash === '#back-for-more') {
+      requestAnimationFrame(() => {
+        if (!el.hidden) el.querySelector('#back-for-more')?.scrollIntoView();
+      });
+    }
+  }
+
+  navigate();
   addEventListener('pp-account', paint);
   addEventListener('pp-progress', paint);
   addEventListener('pageshow', paint);
+  addEventListener('hashchange', navigate);
   addEventListener('storage', event => {
     if (!event.key || event.key === 'pd.recent' || event.key === 'pd.site.favs') paint();
   });
-  if (location.hash === '#back-for-more') {
-    requestAnimationFrame(() => {
-      if (!el.hidden) el.querySelector('#back-for-more')?.scrollIntoView();
-    });
-  }
 }

@@ -56,3 +56,41 @@ test('supported ad landing languages are saved and unsupported values keep the p
   assert.equal(invalid.getLocale(), 'es');
   assert.equal(preferences.get('pd.ui.language'), 'es');
 });
+
+test('new visitors use a supported browser language without saving an inferred choice', async (t) => {
+  const location = { search: '' };
+  const navigator = { languages: ['fr-CA', 'es-AR'], language: 'fr-CA' };
+  const preferences = new Map();
+  for (const [name, value] of Object.entries({
+    location, navigator,
+    localStorage: {
+      getItem: key => preferences.get(key),
+      setItem: (key, value) => preferences.set(key, value),
+    },
+  })) {
+    const original = Object.getOwnPropertyDescriptor(globalThis, name);
+    Object.defineProperty(globalThis, name, { value, configurable: true });
+    t.after(() => {
+      if (original) Object.defineProperty(globalThis, name, original);
+      else delete globalThis[name];
+    });
+  }
+
+  const first = await import('../site/arcade-locale.js?browser-first');
+  assert.equal(first.getLocale(), 'es');
+  assert.equal(preferences.size, 0);
+
+  preferences.set('pd.ui.language', 'en');
+  const saved = await import('../site/arcade-locale.js?browser-saved');
+  assert.equal(saved.getLocale(), 'en');
+
+  preferences.clear();
+  navigator.languages = ['tl-PH', 'en-US'];
+  const filipino = await import('../site/arcade-locale.js?browser-filipino');
+  assert.equal(filipino.getLocale(), 'fil');
+
+  navigator.languages = ['fr-CA'];
+  const fallback = await import('../site/arcade-locale.js?browser-fallback');
+  assert.equal(fallback.getLocale(), 'en');
+  assert.equal(preferences.size, 0);
+});

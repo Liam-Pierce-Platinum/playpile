@@ -210,6 +210,7 @@ html.arcade-still .arcade-boot{display:none}
 
 .arcade-site :is(.acc-chip,.acc-edit summary,.acc-code summary,.mute){font-family:var(--sans)}
 .arcade-site .notice,.arcade-site .notice button{font-size:14px}
+.arcade-site [data-playpile-notices] .notice button{min-height:44px}
 .arcade-site :is(.about h4,.gate .box h3,.olcard h3){font-family:var(--heading)}
 
 @media(min-width:1250px){.game-feed{grid-template-columns:repeat(5,minmax(0,1fr))}}
@@ -222,6 +223,22 @@ html.arcade-still .arcade-boot{display:none}
 }
 @media(max-width:360px){.game-feed{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-height:490px){.arcade-site[data-arcade-page="browse"] .arcade-top{position:relative}}
+
+/* With the side rail hidden, keep recommendations short and easy to swipe. */
+@media(max-width:1050px){
+  .arcade-site #alsorows .row{margin:24px 0}
+  .arcade-site #alsorows .rowhead{margin-bottom:10px}
+  .arcade-site #alsorows .strip{
+    grid-template-columns:none;
+    grid-auto-flow:column;
+    grid-auto-columns:clamp(155px,44%,230px);
+    gap:12px;
+    overflow-x:auto;
+    scroll-snap-type:x proximity;
+    padding:4px 4px 12px;
+  }
+  .arcade-site #alsorows .card{scroll-snap-align:start}
+}
 
 /* Reranking a gallery should keep the viewport at the player's scroll position. */
 #gameFeed,[data-game-order],#more,#alsorows{overflow-anchor:none}

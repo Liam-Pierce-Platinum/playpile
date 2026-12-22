@@ -16,12 +16,23 @@ const SINGLE = {
   pt: { gameCount: '{count} jogo', resultCount: '{count} resultado para «{query}»' },
 };
 
+function browserLocale() {
+  const languages = globalThis.navigator?.languages || [];
+  for (const language of [...languages, globalThis.navigator?.language]) {
+    if (typeof language !== 'string') continue;
+    const base = language.toLowerCase().split('-')[0];
+    const code = base === 'tl' ? 'fil' : base;
+    if (Object.hasOwn(MESSAGES, code)) return code;
+  }
+  return 'en';
+}
+
 function readLocale() {
   try {
     const saved = globalThis.localStorage?.getItem(STORAGE_KEY);
     if (Object.hasOwn(MESSAGES, saved)) return saved;
   } catch { /* storage can be blocked */ }
-  return 'en';
+  return browserLocale();
 }
 
 function saveLocale(code) {
@@ -244,12 +255,14 @@ function mount() {
   select.addEventListener('change', () => {
     preferredLocale = select.value;
     saveLocale(preferredLocale);
+    const url = new URL(globalThis.location.href);
+    if (url.searchParams.has('lang')) {
+      url.searchParams.delete('lang');
+      history.replaceState(history.state, '', url);
+    }
     // Reload a translated game page to restore the original guide and widgets
     // atomically. Saves remain in their existing browser storage.
     if (gameSlug) {
-      const url = new URL(globalThis.location.href);
-      url.searchParams.delete('lang');
-      history.replaceState(history.state, '', url);
       globalThis.location.reload(); return;
     }
     locale = preferredLocale;

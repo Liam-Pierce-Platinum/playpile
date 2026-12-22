@@ -106,8 +106,7 @@ await write('site/play.html',template);
 for(const game of GAMES){
  const guide=await read('site/guides/'+game.slug+'.html').catch(()=> '');
  const fields={head:gameHead(game),title:esc(game.title),blurb:esc(game.blurb),about:aboutHtml(game),keys:keysHtml(game),tip:esc(game.tips),tags:tagsHtml(game),crumbs:crumbsHtml(game),guide,more:related(game,GAMES).map(miniHtml).join('')};
- const drivingGame=game.cat==='Driving'||game.slug==='night-shift'||game.slug==='car-soccer';
- fields.notices=drivingGame?'<div data-playpile-notices></div>':'';
+ fields.notices='<div data-playpile-notices></div>';
  let html=template.replace(/<!--PRE:(\w+)-->[\s\S]*?<!--\/PRE:\1-->/g,(_,key)=>fields[key]||'');
  await write(playUrl(game).slice(1)+'index.html',html);
 }

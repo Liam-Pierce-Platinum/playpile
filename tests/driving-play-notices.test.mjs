@@ -4,10 +4,7 @@ import test from 'node:test';
 import { GAMES } from '../site/catalogue.js';
 import { playUrl } from '../site/pages.js';
 
-const drivingGames = GAMES.filter(game =>
-  game.cat === 'Driving' || ['night-shift', 'car-soccer'].includes(game.slug));
-
-for (const game of drivingGames) {
+for (const game of GAMES) {
   test(`${game.title} places first-visit notices below the game controls`, async () => {
     const file = new URL('..' + playUrl(game) + 'index.html', import.meta.url);
     const html = await readFile(file, 'utf8');

@@ -15,6 +15,7 @@ const rows = [
   ['categories','Categories','Kategori','ប្រភេទ','Kategori','ໝວດໝູ່','အမျိုးအစားများ','Mga Kategorya','หมวดหมู่','Categorias','Thể loại','श्रेणियाँ','زمرے','الفئات','Categorías'],
   ['profile','Profile','Profil','ប្រវត្តិរូប','Profil','ໂປຣໄຟລ໌','ပရိုဖိုင်','Profile','โปรไฟล์','Perfil','Hồ sơ','प्रोफ़ाइल','پروفائل','الملف الشخصي','Perfil'],
   ['settings','Settings','Tetapan','ការកំណត់','Pengaturan','ການຕັ້ງຄ່າ','ဆက်တင်များ','Mga Setting','การตั้งค่า','Definições','Cài đặt','सेटिंग्स','ترتیبات','الإعدادات','Ajustes'],
+  ['optionalPrivacy','Optional privacy choices','Pilihan privasi (pilihan)','ជម្រើសឯកជនភាពតាមចិត្ត','Pilihan privasi opsional','ທາງເລືອກຄວາມເປັນສ່ວນຕົວ','စိတ်ကြိုက် ကိုယ်ရေးကိုယ်တာ ရွေးချယ်မှုများ','Opsyonal na mga pagpipilian sa privacy','ตัวเลือกความเป็นส่วนตัว (ไม่บังคับ)','Opções de privacidade (opcional)','Tùy chọn quyền riêng tư','वैकल्पिक गोपनीयता विकल्प','اختیاری رازداری کے اختیارات','خيارات الخصوصية الاختيارية','Opciones de privacidad (opcional)'],
   ['feedIntro','Find something fun and jump in.','Cari permainan menarik dan terus bermain.','រកហ្គេមដែលអ្នកចូលចិត្ត ហើយចាប់ផ្តើមលេង។','Temukan game seru dan langsung main.','ຊອກຫາເກມມ່ວນໆ ແລ້ວເລີ່ມຫຼິ້ນ.','ပျော်စရာဂိမ်းရှာပြီး စကစားလိုက်ပါ။','Humanap ng masayang laro at magsimula.','หาเกมสนุก ๆ แล้วเริ่มเล่นเลย','Encontre um jogo divertido e comece a jogar.','Tìm một trò thú vị và chơi ngay.','कोई मज़ेदार गेम चुनें और खेलना शुरू करें।','کوئی دلچسپ گیم چنیں اور کھیلنا شروع کریں۔','اختر لعبة ممتعة وابدأ اللعب.','Encuentra un juego divertido y empieza a jugar.'],
   ['searchGames','Search games','Cari permainan','ស្វែងរកហ្គេម','Cari game','ຊອກຫາເກມ','ဂိမ်းရှာရန်','Maghanap ng laro','ค้นหาเกม','Pesquisar jogos','Tìm trò chơi','गेम खोजें','گیمز تلاش کریں','ابحث عن لعبة','Buscar juegos'],
   ['searchHint','Try pixel art, racing or Luke’s Diner','Cuba seni piksel, perlumbaan atau Luke’s Diner','សាកល្បងសិល្បៈភីកសែល ប្រណាំង ឬ Luke’s Diner','Coba seni piksel, balapan, atau Luke’s Diner','ລອງສິລະປະພິກເຊວ, ແຂ່ງລົດ ຫຼື Luke’s Diner','ပစ်ဇယ်အနုပညာ၊ ပြိုင်ကား သို့ Luke’s Diner ကို စမ်းရှာပါ','Subukan ang pixel art, karera, o Luke’s Diner','ลองค้นหาพิกเซลอาร์ต เกมแข่งรถ หรือ Luke’s Diner','Experimente pixel art, corridas ou Luke’s Diner','Thử đồ họa pixel, đua xe hoặc Luke’s Diner','पिक्सेल आर्ट, रेसिंग या Luke’s Diner आज़माएँ','پکسل آرٹ، ریسنگ یا Luke’s Diner تلاش کریں','جرّب فن البكسل أو السباقات أو Luke’s Diner','Prueba arte pixelado, carreras o Luke’s Diner'],
@@ -112,6 +113,9 @@ Object.assign(MESSAGES.en, {
   noScores:'No scores yet. Play {game} and your best lands here.',player:'Player',
   dailyBestGoal:'Beat your best of {score}, or play for 5 minutes',dailyScoreGoal:'Set a score, or play for 5 minutes',dailyTimeGoal:'Play for 3 minutes',
   cookieNotice:'PLAYPILE keeps your scores in this browser. Adverts from Google use cookies and may be personalised to you —',privacyChoice:'choose in privacy settings',readMore:'read more',gotIt:'Got it',
+  analyticsPrompt:'Help improve PlayPile?',analyticsOn:'Repeat-visit analytics is on',analyticsOff:'Repeat-visit analytics is off',
+  analyticsDescription:'Allow a random browser code to measure whether browsers return and link visit sources and time spent across visits? No names or game saves. The code expires after 90 days. Games work either way.',
+  analyticsDecline:'No thanks',analyticsAllow:'Allow',analyticsTurnOff:'Turn off',analyticsDetails:'Privacy details',analyticsSettings:'Change your choice in Settings & info.',
   badgeEarned:'Badge: {name}',levelUp:'Level {level}!',levelReached:'You reached level {level} on PLAYPILE.',dailyDone:'Daily challenge done',dayStreak:'{count}-day streak · ',
 });
 Object.assign(MESSAGES.es, {
@@ -130,6 +134,9 @@ Object.assign(MESSAGES.es, {
   noScores:'Aún no hay puntuaciones. Juega a {game} y tu récord aparecerá aquí.',player:'Jugador',
   dailyBestGoal:'Supera tu récord de {score} o juega durante 5 minutos',dailyScoreGoal:'Consigue una puntuación o juega durante 5 minutos',dailyTimeGoal:'Juega durante 3 minutos',
   cookieNotice:'PLAYPILE guarda tus puntuaciones en este navegador. Los anuncios de Google usan cookies y pueden personalizarse para ti —',privacyChoice:'elegir en los ajustes de privacidad',readMore:'leer más',gotIt:'Entendido',
+  analyticsPrompt:'¿Nos ayudas a mejorar PlayPile?',analyticsOn:'La medición de visitas recurrentes está activada',analyticsOff:'La medición de visitas recurrentes está desactivada',
+  analyticsDescription:'¿Permites un código aleatorio del navegador para medir si vuelves y vincular el origen de las visitas y el tiempo que pasas en cada una? Sin nombres ni partidas guardadas. El código caduca a los 90 días. Los juegos funcionan elijas lo que elijas.',
+  analyticsDecline:'No, gracias',analyticsAllow:'Permitir',analyticsTurnOff:'Desactivar',analyticsDetails:'Información de privacidad',analyticsSettings:'Puedes cambiar tu elección en Ajustes e información.',
   badgeEarned:'Insignia: {name}',levelUp:'¡Nivel {level}!',levelReached:'Has llegado al nivel {level} en PLAYPILE.',dailyDone:'Desafío diario completado',dayStreak:'Racha de {count} días · ',
 });
 
